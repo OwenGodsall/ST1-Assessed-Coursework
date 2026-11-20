@@ -1,0 +1,4 @@
+.venv
+src/spectrometer-data
+src/__pycache__
+log/photos
