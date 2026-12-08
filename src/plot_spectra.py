@@ -1,6 +1,6 @@
 """Plot absorbance spectra and net counts from a logger session.
 
-    python plot_spectra.py spectrometer-data/absorbance-results-YYYYMMDD-HHMMSS.csv
+    python plot_spectra.py spectrometer-data/juice-sessions/absorbance-results-YYYYMMDD-HHMMSS.csv
 """
 
 import csv
@@ -59,7 +59,9 @@ def main(path):
     fig.tight_layout()
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    out = os.path.join(os.path.dirname(path), f"spectra-plot-{stamp}.png")
+    plot_dir = os.path.join(os.path.dirname(os.path.abspath(path)), "plots")
+    os.makedirs(plot_dir, exist_ok=True)
+    out = os.path.join(plot_dir, f"spectra-plot-{stamp}.png")
     if os.path.exists(out):
         sys.exit(f"{out} already exists; not overwriting.")
     fig.savefig(out, dpi=150)

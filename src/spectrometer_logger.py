@@ -13,13 +13,21 @@ from datetime import datetime
 import serial
 from serial.tools import list_ports
 
+# The 12 bands in the order the sketch sends them in reply to 'x'.
 BANDS = {"F1_405": 405, "F2_425": 425, "F3_475": 475, "F4_515": 515,
-         "F5_550": 550, "F6_640": 640, "F7_690": 690, "F8_745": 745}
+         "F5_550": 550, "F6_640": 640, "F7_690": 690, "F8_745": 745,
+         "FZ_450": 450, "FY_555": 555, "FXL_600": 600, "NIR_855": 855}
 GAINS = ["64x", "128x", "256x"]
+DEFAULT_OUTDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "spectrometer-data", "juice-sessions")
+INTEGRATIONS = [1, 2, 4, 8]   # multiples of the 1x integration (about 281 ms per cycle)
 
+# Files written after this change have the extra integration_x column and 12
+# bands, so they differ from the two pilot sessions of 19 November 2026
+# (no integration_x column, 8 bands).
 RAW_COLUMNS = ["timestamp", "kind", "label", "repeat_index", "kept", "gain",
-               "band", "wavelength_nm", "dark", "lit", "net", "flag"]
-ABS_COLUMNS = ["timestamp", "label", "gain", "band", "wavelength_nm",
+               "integration_x", "band", "wavelength_nm", "dark", "lit", "net", "flag"]
+ABS_COLUMNS = ["timestamp", "label", "gain", "integration_x", "band", "wavelength_nm",
                "blank_mean_net", "blank_sd", "sample_mean_net", "sample_sd",
                "absorbance", "absorbance_sd", "excluded_reason"]
 
@@ -56,6 +64,7 @@ class Arduino:
                              "Is the Arduino Serial Monitor still open?")
         self.port = port
         self.gain = None
+        self.integration = None   # multiple of the 1x integration, as an int
         self.wait_for_ready()
 
     def readline(self):
@@ -103,9 +112,19 @@ class Arduino:
         self.gain = line.split()[1]
         return self.gain
 
-    def measure_once(self, timeout=10):
-        """One dark/lit measurement: {"timestamp", "gain", "bands": {band: row}}."""
-        self.send("r")
+    def cycle_integration(self):
+        line = self.reply("t")  # "int 2x"
+        self.integration = int(line.split()[1].rstrip("x"))
+        return self.integration
+
+    def measure_once(self, timeout=None):
+        """One dark/lit measurement: {"timestamp", "gain", "integration", "bands": {band: row}}."""
+        if timeout is None:
+            # Two readings of three cycles each take about 1.7 s per integration
+            # multiple. 10 s at 1x or 2x, proportionally longer above that. The
+            # 8x ceiling is used if the integration is not yet known.
+            timeout = 10 * max(1, (self.integration or max(INTEGRATIONS)) / 2)
+        self.send("x")
         lines, deadline = [], time.monotonic() + timeout
         while not lines or lines[-1] != "end":
             if time.monotonic() > deadline:
@@ -116,10 +135,15 @@ class Arduino:
             if line:
                 lines.append(line)
 
-        # Expected: gain line, header, 8 band rows, end.
-        if len(lines) != 11 or not lines[0].startswith("gain,"):
+        # Expected: gain line, header, one row per band, end.
+        if len(lines) != len(BANDS) + 3 or not lines[0].startswith("gain,"):
             raise MeasurementError(f"Unexpected reply: {lines}")
-        gain = lines[0].split(",")[1]
+        head = lines[0].split(",")  # gain,256x,int_1x
+        if (len(head) != 3 or not head[2].startswith("int_")
+                or not head[2].endswith("x") or not head[2][4:-1].isdigit()):
+            raise MeasurementError(f"Garbled gain line: {lines[0]!r}")
+        gain = head[1]
+        integration = int(head[2][4:-1])
         bands = {}
         for row in lines[2:-1]:
             fields = row.split(",")
@@ -135,7 +159,9 @@ class Arduino:
             raise MeasurementError("Reply is missing bands.")
 
         self.gain = gain
-        return {"timestamp": now(), "gain": gain, "bands": bands}
+        self.integration = integration
+        return {"timestamp": now(), "gain": gain, "integration": integration,
+                "bands": bands}
 
 
 # ---------------------------------------------------------------- logging
@@ -173,7 +199,7 @@ def measure_repeats(arduino, log, kind, label, n):
     for i in range(n + 1):
         m = arduino.measure_once()
         log.write("raw-readings", RAW_COLUMNS, [
-            [m["timestamp"], kind, label, i, int(i > 0), m["gain"], band,
+            [m["timestamp"], kind, label, i, int(i > 0), m["gain"], m["integration"], band,
              BANDS[band], r["dark"], r["lit"], r["net"], r["flag"]]
             for band, r in m["bands"].items()])
         if i > 0:
@@ -182,6 +208,9 @@ def measure_repeats(arduino, log, kind, label, n):
     gains = {m["gain"] for m in kept}
     if len(gains) > 1:
         raise MeasurementError(f"Gain changed during the set: {gains}.")
+    integrations = {m["integration"] for m in kept}
+    if len(integrations) > 1:
+        raise MeasurementError(f"Integration changed during the set: {integrations}.")
 
     stats = {}
     for band in BANDS:
@@ -191,7 +220,7 @@ def measure_repeats(arduino, log, kind, label, n):
               if len(nets) > 1 else math.nan)
         bad = {m["bands"][band]["flag"] for m in kept} - {"ok"}
         stats[band] = {"mean": mean, "sd": sd, "bad_flags": bad}
-    return {"gain": gains.pop(), "stats": stats}
+    return {"gain": gains.pop(), "integration": integrations.pop(), "stats": stats}
 
 
 def absorbance(blank, sample):
@@ -230,7 +259,7 @@ def print_table(result, absorbances=None):
 
 # ---------------------------------------------------------------- command loop
 
-HELP = """blank | sample <label> | gain [64|128|256] | led on|off | scan
+HELP = """blank | sample <label> | gain [64|128|256] | t [1|2|4|8] | led on|off | scan
 status | repeats <n> | help | quit"""
 
 
@@ -264,15 +293,22 @@ def run(arduino, log):
                     print("No blank held. Run 'blank' first.")
                 elif arduino.gain != blank["gain"]:
                     print("Gain differs from the blank. Re-run the blank at the new gain.")
+                elif arduino.integration != blank["integration"]:
+                    print("Integration differs from the blank. "
+                          "Re-run the blank at the new integration.")
                 else:
                     input(f"Place {arg} in the cuvette and press Enter")
                     sample = measure_repeats(arduino, log, "sample", arg, repeats)
                     if sample["gain"] != blank["gain"]:
                         print("Gain differs from the blank. Re-run the blank at the new gain.")
                         continue
+                    if sample["integration"] != blank["integration"]:
+                        print("Integration differs from the blank. "
+                              "Re-run the blank at the new integration.")
+                        continue
                     result = absorbance(blank, sample)
                     log.write("absorbance-results", ABS_COLUMNS, [
-                        [now(), arg, sample["gain"], band, BANDS[band],
+                        [now(), arg, sample["gain"], sample["integration"], band, BANDS[band],
                          blank["stats"][band]["mean"], blank["stats"][band]["sd"],
                          sample["stats"][band]["mean"], sample["stats"][band]["sd"],
                          a, sd_a, reason]
@@ -291,6 +327,18 @@ def run(arduino, log):
                 print(f"Gain is {arduino.gain}. Blank cleared; run 'blank' again.")
                 blank = None
 
+            elif cmd in ("t", "integration"):
+                target = int(arg.rstrip("x")) if arg.rstrip("x").isdigit() else None
+                if arg and target not in INTEGRATIONS:
+                    print("Integration must be 1, 2, 4 or 8.")
+                    continue
+                for _ in range(len(INTEGRATIONS)):
+                    if arduino.cycle_integration() == target or target is None:
+                        break
+                print(f"Integration is {arduino.integration}x. "
+                      "Blank cleared; run 'blank' again.")
+                blank = None
+
             elif cmd == "led" and arg in ("on", "off"):
                 print(arduino.led(arg == "on"))
 
@@ -299,6 +347,8 @@ def run(arduino, log):
 
             elif cmd == "status":
                 print(f"port {arduino.port}, gain {arduino.gain or 'unknown'}, "
+                      f"integration "
+                      f"{str(arduino.integration) + 'x' if arduino.integration else 'unknown'}, "
                       f"blank {'held' if blank else 'none'}, "
                       f"{n_samples} samples, {repeats} repeats")
 
@@ -315,7 +365,7 @@ def run(arduino, log):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port")
-    parser.add_argument("--outdir", default="spectrometer-data")
+    parser.add_argument("--outdir", default=DEFAULT_OUTDIR)
     args = parser.parse_args()
 
     arduino = Arduino(args.port or find_port())
