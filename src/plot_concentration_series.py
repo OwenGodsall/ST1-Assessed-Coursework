@@ -17,7 +17,7 @@ import matplotlib
 matplotlib.use("Agg")  # file output only; avoids needing Tcl/Tk
 import matplotlib.pyplot as plt
 
-LINE_COLOUR = "#d6b62a"
+LINE_COLOUR = "#b9d62a"
 ALPHA_MIN, ALPHA_MAX = 0.2, 1.0
 
 

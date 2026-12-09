@@ -457,9 +457,273 @@ Absorbance against the opening blank, one line per concentration. Line opacity i
 - [Gap: what the percentage concentration refers to (volume fraction, dilution factor).]
 - [Gap: how the samples were prepared, and by whom.]
 
+## 8 December 2026
+
+### Pineapple concentration series
+- Juice: pineapple. Concentration is the volume fraction of juice in water. [Gap: age of the pineapple juice is unknown.]
+- All sessions at gain 256x and 4x integration, run with `src/concentration_logger.py`. Each blank and sample has six readings, first discarded. Each session took its own opening water blank, and absorbance in each session is against that blank.
+
+#### First run (12:01 session)
+- Opening water blank 12:03:50 to 12:04:26. Ten samples measured from 100 % down to 10 %, 12:06:56 to 12:23:16. A closing water blank was taken from 12:24:21 to 12:24:58; no sample followed it, so it is not used in any absorbance value.
+- Output: `concentration-results-20261208-120157.csv` and `raw-readings-20261208-120157.csv`.
+- The 80, 90 and 100 % readings seemed off to Owen, so he re-measured them. The 80 % repeat used a fresh dilution; the 90 and 100 % repeats did not.
+
+#### Repeats (12:42 and 12:54 sessions)
+- 12:42 session: water blank 12:42:41 to 12:43:18, then 80 % from a fresh dilution, 12:43:53 to 12:44:29. Output: `concentration-results-20261208-124222.csv` and `raw-readings-20261208-124222.csv`.
+- 12:54 session: water blank 12:54:26 to 12:55:03, then 90 % (12:56:05 to 12:56:41) and 100 % (12:57:22 to 12:57:58), both from the same mixtures as the first run, not fresh dilutions. [Gap: whether the cuvette was refilled or mixed before the 90 and 100 % repeats.] Output: `concentration-results-20261208-125409.csv` and `raw-readings-20261208-125409.csv`.
+- Blank mean net count at 425 nm: 4826.0 (12:01), 4723.2 (12:42), 4757.4 (12:54).
+
+| Concentration (%) | Session | Last reading | A at 425 nm | A at 515 nm | A at 640 nm | A at 745 nm | Status |
+|---|---|---|---|---|---|---|---|
+| 80 | 12:01 | 12:11:07 | 1.461 | 1.130 | 0.867 | 0.749 | kept |
+| 80 | 12:42 | 12:44:29 | 1.551 | 1.221 | 0.965 | 0.848 | not used |
+| 90 | 12:01 | 12:09:16 | 1.426 | 1.087 | 0.822 | 0.707 | superseded |
+| 90 | 12:54 | 12:56:41 | 1.490 | 1.150 | 0.888 | 0.772 | kept |
+| 100 | 12:01 | 12:07:32 | 1.534 | 1.173 | 0.890 | 0.766 | superseded |
+| 100 | 12:54 | 12:57:58 | 1.634 | 1.271 | 0.994 | 0.870 | kept |
+
+- The 80 % repeat was 0.089 to 0.101 higher in absorbance than the first 80 % reading, in every band except 405 nm.
+- 405 nm was flagged weak at 80, 90 and 100 % in every session and has no absorbance value there.
+
+#### Decision stated by Owen
+- Keep 10 to 80 % from the first run and 90 and 100 % from the 12:54 repeat.
+- Reasoning: in the first run the 90 % reading was lower than the 80 % reading in every band. With the 12:54 repeats, absorbance rises with concentration from 80 to 90 to 100 % in every band. The 80 % repeat sat between the new 90 and 100 % readings in every band, so the first 80 % reading is kept and the repeat is not used.
+- The superseded and unused readings stay in their original files.
+
+#### Combined series
+- Built by script from the two kept sessions, rows copied unchanged, with a `source_file` column added: `src/spectrometer-data/concentration-series/concentration-results-20261208-pineapple-combined.csv`.
+
+| Concentration (%) | Last reading | Session | Peak A | Peak band (nm) | A at 515 nm | A at 745 nm |
+|---|---|---|---|---|---|---|
+| 10 | 12:23:16 | 12:01 | 0.241 | 425 | 0.177 | 0.118 |
+| 20 | 12:21:59 | 12:01 | 0.427 | 425 | 0.314 | 0.204 |
+| 30 | 12:20:18 | 12:01 | 0.594 | 425 | 0.440 | 0.283 |
+| 40 | 12:18:31 | 12:01 | 0.829 | 425 | 0.621 | 0.399 |
+| 50 | 12:16:34 | 12:01 | 0.946 | 425 | 0.712 | 0.460 |
+| 60 | 12:15:05 | 12:01 | 1.069 | 425 | 0.808 | 0.522 |
+| 70 | 12:13:06 | 12:01 | 1.257 | 425 | 0.957 | 0.625 |
+| 80 | 12:11:07 | 12:01 | 1.461 | 425 | 1.130 | 0.749 |
+| 90 | 12:56:41 | 12:54 | 1.490 | 425 | 1.150 | 0.772 |
+| 100 | 12:57:58 | 12:54 | 1.634 | 425 | 1.271 | 0.870 |
+
+Absorbance against each session's opening blank, one line per concentration, plotted with `src/plot_concentration_series.py`. Line opacity increases with concentration. 405 nm is missing for 80 to 100 % (flagged weak).
+
+![Absorbance spectra by concentration, pineapple combined series, 8 December](../src/spectrometer-data/concentration-series/plots/concentration-plot-20261208-130439.png)
+
+### Settling test (pulp)
+- Purpose stated by Owen: to test whether pulp settling causes the variability between the pineapple repeats.
+- Sample: pineapple juice, 50 % by volume in water. [Gap: whether this was a fresh dilution, and the time from filling to the start of the run.]
+- Aperture: 15 mm above the bottom of the cuvette, measured to the centre of the 4 mm hole, so the beam spans 13 to 17 mm up from the base.
+- All runs used `src/rig_tests.py warmup` (one reading every 30 s, LED held on), gain 256x, 4x integration. The script labels every reading `water`; the contents below are from Owen.
+
+| Run | Contents | Time | Readings | Raw file |
+|---|---|---|---|---|
+| LED warm-up | water | 14:00:43 to 14:10:43 | 21 | `rig-tests/settling-blank-warmup/rig-test-warmup-20261208-140027.csv` |
+| Opening blank | water | 14:16:16 to 14:18:16 | 5 | `rig-tests/settling-blank-open/rig-test-warmup-20261208-141559.csv` |
+| Settling | 50 % pineapple, untouched | 14:24:07 to 14:39:07 | 31 | `rig-tests/settling-juice/rig-test-warmup-20261208-142026.csv` |
+| Re-mix | same fill, mixed and reinserted | 14:41:04 to 14:43:04 | 5 | `rig-tests/settling-remix/rig-test-warmup-20261208-144003.csv` |
+| Closing blank | water | 14:45:51 to 14:47:51 | 5 | `rig-tests/settling-blank-close/rig-test-warmup-20261208-144535.csv` |
+
+[Gap: how the cuvette was mixed before the re-mix run.]
+
+#### Analysis
+- New script `src/settling_analysis.py` reads the four runs after the warm-up. A = -log10(net / blank), with the blank interpolated linearly in time between the opening and closing blank means to correct for lamp drift. Outputs in `src/spectrometer-data/rig-tests/settling-analysis/`: `settling-absorbance-20261208-153706.csv`, `settling-summary-20261208-153706.csv` and `settling-fit-20261208-153706.csv`. Core bands are those with mean water net counts above 1000, as in `rig_tests.py`; F1 (405 nm) and F8 (745 nm) are not core.
+- The closing blank was 0.95 to 1.32 % higher than the opening blank across the core bands.
+- Core-band mean A: 0.6825 at 0 s, 0.6881 to 0.6919 from 30 to 300 s, 0.6659 at 900 s.
+- A fit of a flat level followed by a straight line to the core-band mean gives a break at 240 s, a plateau of 0.6896 and a slope of -0.0024 per minute after the break. Sum of squared residuals 0.000111, against 0.000305 for a single straight line.
+- Change from plateau to end: -0.0252 to -0.0234 across all 12 bands.
+- Re-mix run, core-band mean A: 0.6830 at 0 s, rising to 0.6941 at 120 s.
+
+| Band | Centre (nm) | Core | Plateau mean A (60–300 s) | Plateau SD | Change, plateau to end (840–900 s) | Re-mix mean A | Blank change (%) |
+|---|---|---|---|---|---|---|---|
+| F1 | 405 | no | 0.7290 | 0.0029 | -0.0234 | 0.7268 | +1.30 |
+| F2 | 425 | yes | 0.9450 | 0.0010 | -0.0251 | 0.9429 | +1.19 |
+| FZ | 450 | yes | 0.9104 | 0.0012 | -0.0252 | 0.9079 | +0.98 |
+| F3 | 475 | yes | 0.8593 | 0.0012 | -0.0246 | 0.8573 | +1.32 |
+| F4 | 515 | yes | 0.7177 | 0.0012 | -0.0242 | 0.7152 | +1.23 |
+| F5 | 550 | yes | 0.6642 | 0.0012 | -0.0238 | 0.6618 | +1.12 |
+| FY | 555 | yes | 0.6475 | 0.0012 | -0.0242 | 0.6445 | +0.99 |
+| FXL | 600 | yes | 0.5928 | 0.0012 | -0.0241 | 0.5896 | +0.95 |
+| F6 | 640 | yes | 0.5432 | 0.0013 | -0.0239 | 0.5402 | +1.07 |
+| F7 | 690 | yes | 0.5024 | 0.0013 | -0.0238 | 0.4991 | +1.10 |
+| F8 | 745 | no | 0.4718 | 0.0018 | -0.0238 | 0.4694 | +1.13 |
+| NIR | 855 | yes | 0.5179 | 0.0017 | -0.0244 | 0.5152 | +1.30 |
+
+Plateau SD is across the readings from 60 to 300 s. Blank change is closing minus opening water blank, in percent of the opening blank.
+
+![Settling test: change in absorbance per band, and core-band mean with fit](../src/spectrometer-data/rig-tests/settling-analysis/plots/settling-plot-20261208-153706.png)
+
+- The first run of the script (outputs stamped 20261208-152941) marked the wrong bands as core in its summary file. The fit and plot in that run were not affected. Use the 20261208-153706 outputs.
+
+#### Interpretation stated by Owen
+- Pulp is the main source of variability between repeats. Absorbance is stable for the first few minutes after filling, then falls as pulp settles out of the beam.
+
+---
+
+## 8 December 2026 (calibration samples)
+
+### Samples
+- Four dyes: pink, yellow, blue and green. Each was measured once. [Gap: dye names, supplier and how the solutions were made up.]
+- Concentration is not known. The concentration column in the results file reads 100 on every row, as a placeholder.
+
+### Device measurements
+- Run with the same procedure as `src/concentration_logger.py`: a water blank, then each sample. Each blank and sample has six readings, the first discarded, and five kept. Absorbance is against the water blank.
+- Gain 256x, integration 4x, 12 channels: F1 to F8, FZ, FY, FXL and NIR.
+- Timestamps in the results file: pink 18:03:06, yellow 18:04:04, blue 18:05:15, green 18:06:23. [Gap: blank times, which are not in the results file.]
+- Results: `../src/spectrometer-data/calibration_data/concentration-results-20261208-180103.csv`
+- Raw readings: `../src/spectrometer-data/concentration-series/raw-readings-20261208-180103.csv`
+
+### Reference spectra
+- Absorbance spectra from the reference spectrophotometer in the teaching lab: `P.TXT` (pink), `Y.TXT` (yellow), `B.TXT` (blue) and `G.TXT` (green), in `src/spectrometer-data/calibration_data/`. Each runs from 400 to 800 nm at 5 nm steps.
+- [Gap: date of the reference measurements. The file headers record 14/01/00.]
+
+### Comparison
+- Notebook: `../src/calibration-comparison.ipynb`. The plots are in the notebook.
+- Each device channel is compared with the reference absorbance at the channel's nominal wavelength, interpolated linearly. The NIR channel at 855 nm is outside the reference range and is not compared.
+- The notebook also averages the reference over 10 nm either side of each channel and repeats the comparison.
+- Agreement by juice, generated by script from the results file and the `.TXT` files:
+
+| Juice | n | Pearson r | Slope | Intercept | Mean bias | RMSE |
+|---|---|---|---|---|---|---|
+| Pink | 11 | 0.964 | 0.739 | 0.007 | -0.111 | 0.133 |
+| Yellow | 11 | 0.861 | 0.368 | 0.047 | -0.309 | 0.594 |
+| Blue | 11 | 0.964 | 0.743 | 0.044 | -0.056 | 0.096 |
+| Green | 11 | 0.758 | 0.281 | 0.157 | -0.196 | 0.439 |
+| All juices | 44 | 0.796 | 0.370 | 0.130 | -0.168 | 0.378 |
+
+- Mean bias is negative for every juice.
+- The device orders the four juices the same way as the reference (lowest to highest absorbance) on 5 of the 11 channels with a reference value.
+
+Channel by channel, generated by script:
+
+| Juice | Channel | Centre (nm) | Device A | Device SD | Reference A | Device minus reference |
+|---|---|---|---|---|---|---|
+| Pink | F1_405 | 405 | 0.3571 | 0.0000 | 0.627 | -0.270 |
+| Pink | F2_425 | 425 | 0.4689 | 0.0002 | 0.611 | -0.142 |
+| Pink | FZ_450 | 450 | 0.5404 | 0.0003 | 0.627 | -0.087 |
+| Pink | F3_475 | 475 | 0.5556 | 0.0002 | 0.683 | -0.127 |
+| Pink | F4_515 | 515 | 0.5520 | 0.0003 | 0.730 | -0.178 |
+| Pink | F5_550 | 550 | 0.3973 | 0.0002 | 0.516 | -0.119 |
+| Pink | FY_555 | 555 | 0.3174 | 0.0002 | 0.481 | -0.164 |
+| Pink | FXL_600 | 600 | 0.1921 | 0.0003 | 0.227 | -0.035 |
+| Pink | F6_640 | 640 | 0.1226 | 0.0001 | 0.176 | -0.053 |
+| Pink | F7_690 | 690 | 0.1115 | 0.0003 | 0.150 | -0.039 |
+| Pink | F8_745 | 745 | 0.1240 | 0.0005 | 0.129 | -0.005 |
+| Pink | NIR_855 | 855 | 0.1437 | 0.0005 | n/a | n/a |
+| Yellow | F1_405 | 405 | 0.2125 | 0.0007 | 1.584 | -1.371 |
+| Yellow | F2_425 | 425 | 0.9272 | 0.0004 | 1.901 | -0.974 |
+| Yellow | FZ_450 | 450 | 0.7878 | 0.0007 | 1.813 | -1.025 |
+| Yellow | F3_475 | 475 | 0.5726 | 0.0007 | 0.636 | -0.063 |
+| Yellow | F4_515 | 515 | 0.0943 | 0.0007 | 0.120 | -0.026 |
+| Yellow | F5_550 | 550 | 0.0585 | 0.0004 | 0.055 | +0.004 |
+| Yellow | FY_555 | 555 | 0.0587 | 0.0003 | 0.049 | +0.010 |
+| Yellow | FXL_600 | 600 | 0.0260 | 0.0001 | 0.016 | +0.010 |
+| Yellow | F6_640 | 640 | 0.0149 | 0.0001 | 0.009 | +0.006 |
+| Yellow | F7_690 | 690 | 0.0148 | 0.0001 | 0.007 | +0.008 |
+| Yellow | F8_745 | 745 | 0.0296 | 0.0004 | 0.006 | +0.024 |
+| Yellow | NIR_855 | 855 | 0.0213 | 0.0002 | n/a | n/a |
+| Blue | F1_405 | 405 | 0.3614 | 0.0000 | 0.375 | -0.014 |
+| Blue | F2_425 | 425 | 0.2132 | 0.0005 | 0.319 | -0.106 |
+| Blue | FZ_450 | 450 | 0.1803 | 0.0006 | 0.261 | -0.081 |
+| Blue | F3_475 | 475 | 0.1765 | 0.0005 | 0.239 | -0.063 |
+| Blue | F4_515 | 515 | 0.2923 | 0.0004 | 0.278 | +0.014 |
+| Blue | F5_550 | 550 | 0.4616 | 0.0005 | 0.480 | -0.018 |
+| Blue | FY_555 | 555 | 0.5086 | 0.0005 | 0.525 | -0.016 |
+| Blue | FXL_600 | 600 | 0.7015 | 0.0004 | 0.961 | -0.259 |
+| Blue | F6_640 | 640 | 0.5110 | 0.0004 | 0.616 | -0.105 |
+| Blue | F7_690 | 690 | 0.1329 | 0.0004 | 0.123 | +0.010 |
+| Blue | F8_745 | 745 | 0.1178 | 0.0005 | 0.100 | +0.018 |
+| Blue | NIR_855 | 855 | 0.2872 | 0.0005 | n/a | n/a |
+| Green | F1_405 | 405 | 0.3290 | 0.0011 | 1.598 | -1.269 |
+| Green | F2_425 | 425 | 0.7545 | 0.0003 | 1.370 | -0.616 |
+| Green | FZ_450 | 450 | 0.5299 | 0.0003 | 0.884 | -0.354 |
+| Green | F3_475 | 475 | 0.3812 | 0.0002 | 0.361 | +0.020 |
+| Green | F4_515 | 515 | 0.1537 | 0.0002 | 0.169 | -0.015 |
+| Green | F5_550 | 550 | 0.1514 | 0.0002 | 0.144 | +0.007 |
+| Green | FY_555 | 555 | 0.1858 | 0.0002 | 0.144 | +0.042 |
+| Green | FXL_600 | 600 | 0.2256 | 0.0002 | 0.198 | +0.028 |
+| Green | F6_640 | 640 | 0.3040 | 0.0002 | 0.336 | -0.032 |
+| Green | F7_690 | 690 | 0.1453 | 0.0002 | 0.148 | -0.003 |
+| Green | F8_745 | 745 | 0.0731 | 0.0005 | 0.037 | +0.036 |
+| Green | NIR_855 | 855 | 0.1431 | 0.0003 | n/a | n/a |
+
+---
+
+## 8 December 2026 (classifier change)
+
+### SVM kernel
+- In `src/juice_pipeline_evaluation.ipynb`, the SVM was changed from an RBF kernel to a linear kernel. `C` stays at 1.0. The model is labelled "SVM (Linear)" in sections 7 to 10.
+- Owen made the change after seeing low accuracy and other low metrics for the RBF SVM. The decision was made on those results, so the reported linear-SVM scores are optimistic.
+- No RBF results are kept alongside the linear results. The RBF code has been replaced, and the change can be reverted.
+
+---
+
+## 8 December 2026 (on-device classifier)
+
+### Model export
+- The linear SVM from section 10 of `src/juice_pipeline_evaluation.ipynb` was exported to the device by `src/export_device_model.py`. It uses the 10 bands left after removing F1_405 and F2_425, and the five shape features: centroid, width, slope, area and spectral entropy. Peak is excluded.
+- Training set: the 38 spectra in the reduced feature set. Training accuracy of the exported model is 0.947.
+- The one-vs-one voting rule on the device agrees with scikit-learn on all 38 spectra.
+- Output: `sketches/juice_classifier/model_params.h`, generated by the script, and the test vectors `src/device_model/test_vectors.csv`.
+
+### Device sketch
+- `sketches/juice_classifier/juice_classifier.ino` runs on the Arduino with the AS7343 and the OLED. The button steps through blank, sample and result screens.
+- A blank or sample is six readings at gain 256x and integration 4x, the first discarded and five kept. This matches the training procedure. A band is rejected if any kept reading is weak or saturated, and the screen names the band.
+- The result screen shows the juice and a confidence. Owen compiled and flashed the sketch, and it ran on the board. [Gap: compiler and library versions used.]
+- The label is the hard vote winner, which is the rule checked against scikit-learn. A Python port of the board logic reproduces the labels of all 38 test vectors.
+- Confidence is a softmax over per-juice soft votes. Each of the six pairs gives a sigmoid of its decision value to the juice it favours and the rest to the other. The port reproduces the confidences in the test vectors to within 3e-10.
+- Temperature: the value fitted to out-of-fold scores was 0.120, with out-of-fold negative log likelihood 0.347. At this value the confidence was near-certain on small score differences. The sketch uses 1.0, with out-of-fold negative log likelihood 0.853.
+- On a sample that Owen describes as close to blackcurrant, the screen showed orange at 98% with temperature 0.120, and orange at 27% with temperature 1.0. [Gap: the measurement details of that sample, and whether the label changed between the two versions.]
+- Button: a short press on the result screen returns to the blank screen, as in the first version. A change to measure the next sample on that press was made and reverted. The sketch has no change from the first version in button behaviour.
+- The result screen layout is not final. Owen will decide what it displays.
+
+### Model comparison in the notebook
+- Section 11 of `src/juice_pipeline_evaluation.ipynb` compares the linear SVM with multinomial logistic regression, on the reduced feature set with the section 10 5-fold split (seed 42).
+
+| Model | Pooled accuracy | Log loss | Mean top probability, correct | Mean top probability, wrong |
+|---|---|---|---|---|
+| SVM (Linear) | 0.947 | 0.388 | 0.740 | 0.677 |
+| Logistic (multinomial) | 0.816 | 0.410 | 0.798 | 0.537 |
+
+- The section has code only and no written conclusion. [Gap: whether to add one.]
+- With seed 0 in a standalone script, logistic regression had pooled accuracy 0.868 and the SVM 0.947. The result depends on the seed.
+- Decision stated by Owen: the board keeps the linear SVM. Logistic regression is not used on the board.
+
+### Decisions stated by Owen
+- Keep the hard vote winner as the label.
+- Do not show a percentage on the result screen until the display is decided.
+
+---
+
+## 9 December 2026
+
+### Pineapple input to the classifier
+- Owen changed `CSV_PATHS` in `src/juice_pipeline_evaluation.ipynb` so that pineapple is read from `concentration-results-20261208-pineapple-combined.csv` instead of `concentration-results-20261208-120157.csv`. This matches the 8 December decision to keep 10 to 80 % from the first run and 90 and 100 % from the 12:54 repeat. He then re-ran the notebook from the top.
+- At Owen's request, the same change was made to `CSV_PATHS` in `src/export_device_model.py` with a Claude agent. Only the path was changed.
+- The export has not been re-run. `sketches/juice_classifier/model_params.h` and `src/device_model/test_vectors.csv` are still the versions generated on 8 December, which were trained with the first-run 90 and 100 % pineapple readings.
+
+### Instructions for agents
+- Wrote `src/CLAUDE.md` with a Claude agent, at Owen's request. It maps every script, notebook and sketch (purpose, inputs, outputs, which sketch each logger needs), the status of every data file in `src/spectrometer-data/` (used, superseded, not used, unexplained), and the CSV schemas.
+- Rewrote the root `CLAUDE.md` to hold project-wide rules only: folder layout, Python environment, log rules, writing and naming, guardrails. It points to `src/CLAUDE.md` for the code and data. The old version listed only two scripts in `src/` and named files in `Claude outputs/` that are no longer there.
+
+### Python environment
+- `.venv` (Python 3.13) held `numpy`, `matplotlib` and `pyserial`. The notebooks, `src/export_device_model.py` and `src/settling_analysis.py` also need `pandas`, `scipy` and `scikit-learn`. Running the notebooks on `.venv` needs `ipykernel`. `ydata-profiling` is needed only for section 4 of the pipeline notebook. Owen is installing these.
+- The notebooks were last saved with a kernel called "Python 3.12 (CW2)", from another environment.
+- [Gap: installed package versions, and whether `ydata-profiling` installed on Python 3.13.]
+
+### Found while mapping the files
+- Three files in `src/spectrometer-data/concentration-series/` are not described in earlier entries:
+  - `concentration-results-` and `raw-readings-20261204-192844.csv`: orange, gain 256x, integration 8x, 30 to 100 %.
+  - `concentration-results-` and `raw-readings-20261208-170836.csv`: orange, gain 256x, integration 4x, 10, 20 and 30 %.
+  - `raw-readings-20261208-164225.csv`: one water blank at integration 1x, with no results file.
+- [Gap: what each of these three sessions was for, and whether any of them should be used.]
+- The `device-red` serial captures from 3 December are in `src/spectrometer-data/serial-captures/`. The 4 December entry gives their location as `spectrometer-data/` at the project root, which is now empty.
+- The header comment of `sketches/juice_classifier/juice_classifier.ino` says the sketch has not been compiled or run on the board. The 8 December entry records that Owen compiled, flashed and ran it.
+
 ---
 
 ## Next steps
+- Decide what the result screen displays on the device.
 - Remove the breadboard and move everything onto the device.
 - Compile and flash the new sketch and run the new logger on the rig (next week).
 - Run another leak test after the LED has warmed up, given the warm-up effects.

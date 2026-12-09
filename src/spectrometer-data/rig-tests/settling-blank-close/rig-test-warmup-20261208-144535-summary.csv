@@ -1,0 +1,74 @@
+section,band,measure,value
+final_mean_net,F2_425,last 300 s,4675.4000
+final_mean_net,F3_475,last 300 s,14358.4000
+final_mean_net,F4_515,last 300 s,23823.0000
+final_mean_net,F5_550,last 300 s,9973.2000
+final_mean_net,F6_640,last 300 s,15473.2000
+final_mean_net,F7_690,last 300 s,6941.8000
+final_mean_net,FZ_450,last 300 s,20879.4000
+final_mean_net,FY_555,last 300 s,33176.6000
+final_mean_net,FXL_600,last 300 s,25804.6000
+final_mean_net,NIR_855,last 300 s,1103.4000
+pct_of_final,F2_425,t0000s,99.798948
+pct_of_final,F2_425,t0030s,100.034222
+pct_of_final,F2_425,t0060s,100.012833
+pct_of_final,F2_425,t0090s,100.098387
+pct_of_final,F2_425,t0120s,100.055610
+pct_of_final,F3_475,t0000s,99.718632
+pct_of_final,F3_475,t0030s,100.004179
+pct_of_final,F3_475,t0060s,100.018108
+pct_of_final,F3_475,t0090s,100.122576
+pct_of_final,F3_475,t0120s,100.136505
+pct_of_final,F4_515,t0000s,99.773328
+pct_of_final,F4_515,t0030s,100.000000
+pct_of_final,F4_515,t0060s,100.067162
+pct_of_final,F4_515,t0090s,100.067162
+pct_of_final,F4_515,t0120s,100.092348
+pct_of_final,F5_550,t0000s,99.857618
+pct_of_final,F5_550,t0030s,99.987968
+pct_of_final,F5_550,t0060s,100.038102
+pct_of_final,F5_550,t0090s,100.048129
+pct_of_final,F5_550,t0120s,100.068183
+pct_of_final,F6_640,t0000s,99.804824
+pct_of_final,F6_640,t0030s,99.998707
+pct_of_final,F6_640,t0060s,100.037484
+pct_of_final,F6_640,t0090s,100.056873
+pct_of_final,F6_640,t0120s,100.102112
+pct_of_final,F7_690,t0000s,99.844421
+pct_of_final,F7_690,t0030s,100.002881
+pct_of_final,F7_690,t0060s,100.031692
+pct_of_final,F7_690,t0090s,100.060503
+pct_of_final,F7_690,t0120s,100.060503
+pct_of_final,FZ_450,t0000s,99.672404
+pct_of_final,FZ_450,t0030s,100.055557
+pct_of_final,FZ_450,t0060s,100.041189
+pct_of_final,FZ_450,t0090s,100.122609
+pct_of_final,FZ_450,t0120s,100.108241
+pct_of_final,FY_555,t0000s,99.841455
+pct_of_final,FY_555,t0030s,100.028333
+pct_of_final,FY_555,t0060s,100.001206
+pct_of_final,FY_555,t0090s,100.067517
+pct_of_final,FY_555,t0120s,100.061489
+pct_of_final,FXL_600,t0000s,99.796160
+pct_of_final,FXL_600,t0030s,100.017051
+pct_of_final,FXL_600,t0060s,100.051929
+pct_of_final,FXL_600,t0090s,100.051929
+pct_of_final,FXL_600,t0120s,100.082931
+pct_of_final,NIR_855,t0000s,99.873119
+pct_of_final,NIR_855,t0030s,100.054377
+pct_of_final,NIR_855,t0060s,99.963748
+pct_of_final,NIR_855,t0090s,100.054377
+pct_of_final,NIR_855,t0120s,100.054377
+drift_rate_pct_per_min,F2_425,last 600 s,+0.115498
+drift_rate_pct_per_min,F3_475,last 600 s,+0.190829
+drift_rate_pct_per_min,F4_515,last 600 s,+0.141040
+drift_rate_pct_per_min,F5_550,last 600 s,+0.096258
+drift_rate_pct_per_min,F6_640,last 600 s,+0.130548
+drift_rate_pct_per_min,F7_690,last 600 s,+0.097957
+drift_rate_pct_per_min,FZ_450,last 600 s,+0.187745
+drift_rate_pct_per_min,FY_555,last 600 s,+0.095851
+drift_rate_pct_per_min,FXL_600,last 600 s,+0.121684
+drift_rate_pct_per_min,NIR_855,last 600 s,+0.072503
+settled_s,,time,none
+led,,mode,held on with 1 between readings; switched off only during each dark read
+verdict,,result,FAIL

@@ -1,0 +1,60 @@
+section,band,measure,value
+final_mean_net,F3_475,last 300 s,1990.2000
+final_mean_net,F4_515,last 300 s,4580.6000
+final_mean_net,F5_550,last 300 s,2169.2000
+final_mean_net,F6_640,last 300 s,4453.4000
+final_mean_net,F7_690,last 300 s,2195.8000
+final_mean_net,FZ_450,last 300 s,2577.0000
+final_mean_net,FY_555,last 300 s,7509.4000
+final_mean_net,FXL_600,last 300 s,6628.4000
+pct_of_final,F3_475,t0000s,100.944629
+pct_of_final,F3_475,t0030s,100.241182
+pct_of_final,F3_475,t0060s,100.090443
+pct_of_final,F3_475,t0090s,100.090443
+pct_of_final,F3_475,t0120s,98.633303
+pct_of_final,F4_515,t0000s,100.991137
+pct_of_final,F4_515,t0030s,100.314369
+pct_of_final,F4_515,t0060s,100.096057
+pct_of_final,F4_515,t0090s,100.096057
+pct_of_final,F4_515,t0120s,98.502380
+pct_of_final,F5_550,t0000s,100.912779
+pct_of_final,F5_550,t0030s,100.451779
+pct_of_final,F5_550,t0060s,100.082980
+pct_of_final,F5_550,t0090s,100.036880
+pct_of_final,F5_550,t0120s,98.515582
+pct_of_final,F6_640,t0000s,100.911663
+pct_of_final,F6_640,t0030s,100.305385
+pct_of_final,F6_640,t0060s,100.170656
+pct_of_final,F6_640,t0090s,100.215566
+pct_of_final,F6_640,t0120s,98.396731
+pct_of_final,F7_690,t0000s,100.828855
+pct_of_final,F7_690,t0030s,100.601148
+pct_of_final,F7_690,t0060s,100.145733
+pct_of_final,F7_690,t0090s,100.145733
+pct_of_final,F7_690,t0120s,98.278532
+pct_of_final,FZ_450,t0000s,101.047730
+pct_of_final,FZ_450,t0030s,100.038805
+pct_of_final,FZ_450,t0060s,100.077610
+pct_of_final,FZ_450,t0090s,100.116414
+pct_of_final,FZ_450,t0120s,98.719441
+pct_of_final,FY_555,t0000s,101.113271
+pct_of_final,FY_555,t0030s,100.061257
+pct_of_final,FY_555,t0060s,100.167790
+pct_of_final,FY_555,t0090s,100.154473
+pct_of_final,FY_555,t0120s,98.503209
+pct_of_final,FXL_600,t0000s,101.065114
+pct_of_final,FXL_600,t0030s,100.099572
+pct_of_final,FXL_600,t0060s,100.159918
+pct_of_final,FXL_600,t0090s,100.235351
+pct_of_final,FXL_600,t0120s,98.440046
+drift_rate_pct_per_min,F3_475,last 600 s,-0.954678
+drift_rate_pct_per_min,F4_515,last 600 s,-1.039165
+drift_rate_pct_per_min,F5_550,last 600 s,-1.041859
+drift_rate_pct_per_min,F6_640,last 600 s,-1.023937
+drift_rate_pct_per_min,F7_690,last 600 s,-1.111212
+drift_rate_pct_per_min,FZ_450,last 600 s,-0.915794
+drift_rate_pct_per_min,FY_555,last 600 s,-1.025382
+drift_rate_pct_per_min,FXL_600,last 600 s,-1.022871
+settled_s,,time,none
+led,,mode,held on with 1 between readings; switched off only during each dark read
+verdict,,result,FAIL
