@@ -1,3 +1,8 @@
+// Always-on LED build (12 December 2026): the LED is on from power-up and is
+// switched off only for the dark read inside each measurement, so it stays at
+// a steady temperature. The '0' command no longer switches it off; unplug the
+// board to turn the LED off.
+
 #include <Wire.h>
 #include <Adafruit_AS7343.h>
 
@@ -29,7 +34,6 @@ const uint16_t INT_ASTEP[] = {999, 1999, 3999, 7999};
 const uint8_t INT_MULT[] = {1, 2, 4, 8};
 const char *INT_NAMES[] = {"1x", "2x", "4x", "8x"};
 uint8_t intIdx = 0;
-bool ledHeld = false;     // set by '1' and '0'; the LED is restored to this state after each reading
 
 void scanI2C() {
   uint8_t found = 0;
@@ -72,12 +76,16 @@ void measure(uint8_t n) {
 
   digitalWrite(LED_PIN, LOW);
   delay(SETTLE_MS);
-  if (!readBands(dark, n)) { Serial.println("error: dark read failed"); return; }
+  if (!readBands(dark, n)) {
+    digitalWrite(LED_PIN, HIGH);   // back on, even if the read failed
+    Serial.println("error: dark read failed");
+    return;
+  }
 
   digitalWrite(LED_PIN, HIGH);
   delay(SETTLE_MS);
   if (!readBands(lit, n)) { Serial.println("error: lit read failed"); return; }
-  digitalWrite(LED_PIN, ledHeld ? HIGH : LOW);   // leave the LED as '1' or '0' set it
+  // The LED stays on after the lit read.
 
   Serial.print("gain,"); Serial.print(GAIN_NAMES[gainIdx]);
   Serial.print(",int_"); Serial.println(INT_NAMES[intIdx]);
@@ -105,11 +113,19 @@ void applyIntegration() {
   Serial.print("int "); Serial.println(INT_NAMES[intIdx]);
 }
 
+void oledOff() {
+  Wire.beginTransmission(0x3C);  // OLED address
+  Wire.write(0x00);              // control byte: command follows
+  Wire.write(0xAE);              // SSD1306 DISPLAYOFF
+  Wire.endTransmission();
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
-  digitalWrite(LED_PIN, LOW);
+  digitalWrite(LED_PIN, HIGH);   // always-on build: LED on from power-up
   Wire.begin();
+  oledOff();
 
   if (!as7343.begin()) {
     Serial.println("as7343 not found: check wiring (3V3, GND, A4, A5)");
@@ -118,14 +134,14 @@ void setup() {
   as7343.setATIME(100);
   as7343.setASTEP(INT_ASTEP[intIdx]);   // 1x: about 281 ms per cycle
   applyGain();
-  Serial.println("ready: 1 on, 0 off, i scan, r measure 8, x measure 12, g gain, t integration");
+  Serial.println("ready: LED always on (off only during dark reads), i scan, r measure 8, x measure 12, g gain, t integration");
 }
 
 void loop() {
   if (!Serial.available()) return;
   char c = Serial.read();
-  if      (c == '1') { ledHeld = true;  digitalWrite(LED_PIN, HIGH); Serial.println("led on"); }
-  else if (c == '0') { ledHeld = false; digitalWrite(LED_PIN, LOW);  Serial.println("led off"); }
+  if      (c == '1') { digitalWrite(LED_PIN, HIGH); Serial.println("led on"); }
+  else if (c == '0') { Serial.println("led stays on (always-on build)"); }   // ignored on purpose
   else if (c == 'i') scanI2C();
   else if (c == 'r') measure(N_R);
   else if (c == 'x') measure(N_X);

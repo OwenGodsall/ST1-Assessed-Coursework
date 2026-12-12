@@ -11,9 +11,12 @@ This file holds the project-wide rules. **For the code and data, read `src/CLAUD
 | `src/` | Python loggers, analysis scripts, notebooks, tests, and all measured data in `src/spectrometer-data/`. Mapped in detail in `src/CLAUDE.md`. |
 | `sketches/` | Arduino sketches for the rig (serial-command reader, button and OLED reader, on-device classifier, screen test). Summarised in `src/CLAUDE.md`. |
 | `log/` | The project log and its photos. See "The project log" below. |
-| `optical-box-print-parts-v2/`, `optical-box-print-parts-v3/` | STL files and print notes for the optical box. v3 is the version that was printed. `juice-spectrometer-rig.stl` at the root is the rig model. |
+| `optical-box-print-parts-v2/`, `optical-box-print-parts-v3/` | STL files and print notes for the first optical box. v3 is the version that was printed and used up to 10 December. `juice-spectrometer-rig.stl` at the root is the rig model. |
+| `optical-box-print-parts-v10/` to `optical-box-print-parts-v15/`, `SCAD_designs/` | STL files and print notes for the self-contained device with the OLED and button panel, and the OpenSCAD sources. **The final device (11 December onwards) is a hybrid of v13 and v15: the v15 panel and under-plate are fitted to the v13 body.** v10 to v12 and v14 are superseded. |
 | `Claude outputs/` | Background notes written for earlier agents: `data-collection-status-overview.md` (20 November) and `rig-tests-claude-code-brief.md` (3 December). Read-only. Both predate the 4 December reorganisation of `src/spectrometer-data/`, so their file paths are out of date. The status overview contains errors: never take numbers from it. |
 | `spectrometer-data/` (root) | Empty since the 4 December reorganisation. All data is in `src/spectrometer-data/`. |
+| `README.md` | Replication documentation (draft, started 12 December). Sections with `[TODO]` or `[CHECK]` are unfinished. |
+| `hardware/wiring/` | Wiring diagram for the final device: `juice-spectrometer-wiring-diagram.svg` (editable source) and `.png`. |
 | `Sensor_MRes_ST1_Coursework.pdf` | The coursework brief. |
 | `PO REQUEST FORM ojg30 7-12-26.xlsx` | Purchase order request. Not part of the analysis. |
 | `.venv/` | Python environment for the project. |

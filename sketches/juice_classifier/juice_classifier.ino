@@ -13,7 +13,11 @@
 // button on D6 to GND with the internal pull-up disabled (BUTTON_ACTIVE_LOW = false).
 // Libraries: Adafruit AS7343, Adafruit SSD1306, Adafruit GFX.
 //
-// Status: not compiled or run on the board yet.
+// Status: compiled, flashed and run on the board on 11 December 2026.
+//
+// Always-on LED (12 December 2026): the LED is on from power-up and is switched off only
+// for the dark read inside each measurement, so it stays at a steady temperature.
+// Same change as sketches/manual_read. Unplug the board to turn the LED off.
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -24,7 +28,7 @@
 
 // ---- hardware ----
 const uint8_t BUTTON_PIN = 6;
-const bool BUTTON_ACTIVE_LOW = false;
+const bool BUTTON_ACTIVE_LOW = true;
 const uint8_t OLED_ADDR = 0x3C;
 const uint8_t LED_PIN = 7;
 const unsigned long DEBOUNCE_MS = 40;
@@ -186,11 +190,11 @@ bool measureNet(int32_t *net, uint16_t *lit) {
   uint16_t dark[N_SENSOR], litRaw[N_SENSOR];
   digitalWrite(LED_PIN, LOW);
   delay(SETTLE_MS);
-  if (!readBands(dark)) return false;
+  if (!readBands(dark)) { digitalWrite(LED_PIN, HIGH); return false; }   // back on even if the read failed
   digitalWrite(LED_PIN, HIGH);
   delay(SETTLE_MS);
-  if (!readBands(litRaw)) { digitalWrite(LED_PIN, LOW); return false; }
-  digitalWrite(LED_PIN, LOW);
+  if (!readBands(litRaw)) return false;   // LED stays on
+  // The LED stays on after the lit read.
   for (uint8_t i = 0; i < N_SENSOR; i++) {
     net[i] = (int32_t)litRaw[i] - (int32_t)dark[i];
     if (lit) lit[i] = litRaw[i];
@@ -381,7 +385,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(BUTTON_PIN, BUTTON_ACTIVE_LOW ? INPUT_PULLUP : INPUT);
   pinMode(LED_PIN, OUTPUT);
-  digitalWrite(LED_PIN, LOW);
+  digitalWrite(LED_PIN, HIGH);   // always-on LED: on from power-up
   Wire.begin();
 
   if (!display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR)) {
