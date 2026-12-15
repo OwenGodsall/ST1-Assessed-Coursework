@@ -68,7 +68,6 @@ needs enough for a builder to understand what each step of calibration does. -->
 - Fixed sensor settings: [TODO: confirm gain 256x, integration 4x, and the ATIME/ASTEP values behind "4x".]
 - Classification: [TODO: final model and features, in one line each.]
 - Concentration: [TODO: final model in one line.]
-- Age (extension): [TODO or remove.]
 
 ## 2. Repository layout
 
