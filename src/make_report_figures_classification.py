@@ -22,7 +22,7 @@ Same data, features, models (logistic regression removed, 15 December) and evalu
 normalised spectrum. SNV: each spectrum minus its own mean, divided by its own standard deviation.
 Checked on 15 December 2026 with scikit-learn 1.7.2: every balanced accuracy matches the notebook.
 Refuses to overwrite existing outputs unless run with --overwrite; --outdir writes everything to
-one other folder (for testing). Needs numpy, pandas, scipy, scikit-learn and matplotlib.
+one other folder (for testing). Needs numpy, pandas, scipy, scikit-learn, matplotlib, SciencePlots and LaTeX (see report_style.py).
 """
 import argparse
 import warnings
@@ -31,6 +31,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from report_style import bold, heatmap_ticks, italic, use_report_style  # noqa: F401
 import numpy as np
 import pandas as pd
 from scipy.integrate import trapezoid
@@ -151,14 +152,7 @@ def evaluate(data, meta):
 
 # ---------------------------------------------------------------- figures
 def style():
-    plt.rcParams.update({
-        "font.family": "serif",
-        "font.serif": ["Times New Roman", "TeX Gyre Termes", "Nimbus Roman", "DejaVu Serif"],
-        "font.size": 9, "axes.labelsize": 9, "axes.titlesize": 9, "axes.titleweight": "normal",
-        "axes.titlelocation": "left", "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 8,
-        "axes.spines.top": False, "axes.spines.right": False, "xtick.direction": "out",
-        "ytick.direction": "out", "pdf.fonttype": 42, "savefig.bbox": "tight", "savefig.dpi": 400,
-    })
+    use_report_style({'font.size': 9, 'axes.labelsize': 9, 'axes.titlesize': 9, 'axes.titleweight': 'normal', 'axes.titlelocation': 'left', 'xtick.labelsize': 7, 'ytick.labelsize': 7, 'legend.fontsize': 8, 'savefig.dpi': 400})
 
 
 def cms_for(meta, preds, fs, model):
@@ -181,7 +175,8 @@ def draw_cm(ax, cm, labels, title, fontsize=9, ticklabels=True):
     ax.set_title(title, loc="left")
     for side in ax.spines.values():
         side.set_visible(True)
-    ax.tick_params(length=0)
+    ax.minorticks_off()
+    ax.tick_params(which="both", length=0, top=False, right=False)  # no tick marks on the matrix; labels kept
     return im
 
 
@@ -209,7 +204,7 @@ def figure_cm(cms, path):
     cb.outline.set_visible(False)
     for ax, letter in [(a1, "a"), (a2, "b")]:
         bb = ax.get_position()
-        fig.text(bb.x0 - 0.13, bb.y1 + 0.13, letter, fontweight="bold", fontsize=10, va="bottom")
+        fig.text(bb.x0 - 0.13, bb.y1 + 0.13, bold(letter), fontsize=10, va="bottom")
     fig.savefig(path)
     plt.close(fig)
 
@@ -264,6 +259,8 @@ def figure_shape(X, meta, path):
         ax.margins(x=0.08, y=0.06)
         ax.locator_params(axis="x", nbins=3)
     axs[0].set_yticks(range(len(order)), order)
+    for ax in axs:
+        ax.tick_params(axis="y", which="minor", left=False, right=False)  # juices are categories
     for ax in axs[1:]:
         ax.tick_params(axis="y", length=0)
     fig.savefig(path)
@@ -329,12 +326,7 @@ def latex_table(res):
         "\\begin{table}[htbp]",
         "  \\centering",
         "  \\small",
-        "  \\caption[Classifier balanced accuracy]{Balanced accuracy of three classifiers on the five shape features",
-        "  and on SNV-normalised spectra (10 bands), for five juices and for three colour classes. Leave run out",
-        "  holds out each of the 19 runs in turn; the day-transfer columns train on one measurement period and",
-        "  test on the other. Chance is 0.20 for five juices and 0.33 for three classes; the random baseline does",
-        "  not use the features. Cranberry was measured only on 9 December, so it is left out of the five-juice",
-        "  test when training on 4 to 8 December.}",
+        "  \\caption{}",  # caption left for Owen to write (15 December 2026)
         "  \\label{tab:classifier}",
         "  \\begin{tabular}{@{}lcccccc@{}}",
         "    \\toprule",

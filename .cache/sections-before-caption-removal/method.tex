@@ -1,0 +1,107 @@
+\chapter{Scientific explanation of the method}\label{sec:method}
+% Target: 250 words, with equations and references.
+% [TODO] Light source and its spectrum.
+% [TODO] Wavelength selection by dispersion or spectral filtering, and how the AS7343 channels provide it.
+% [TODO] Absorption and the Beer--Lambert law, A = epsilon l c, with terms defined and SI units given.
+% [TODO] Detection and the detector response.
+% [TODO] Assumptions: monochromatic light, a non-scattering sample, and a linear detector. For each, state how it could bias measurements of fruit juice (scattering, stray light, finite bandwidth).
+
+In this chapter we will discuss the main principles behind a spectrophotometer, in the context of juice detection.
+
+\section{The Light Source, Absorption and the Beer-Lambert Law}
+
+Juice samples are comprised of a range of molecules that have a range of energy states. The molecules translate between these energy states through absorption and emission of photons corresponding to the energy gap between the states. Energy is related to wavelength via
+
+\begin{equation}
+E = \frac{hc}{\lambda},
+\end{equation}
+
+where $E$ is the photon energy, $h$ is Planck's constant, $c$ is the speed of light in vacuum and $\lambda$ is the wavelength. As a result, the juice sample will absorb some wavelengths of light more strongly than others depending on which energy state transitions are available.
+
+Absorbance, $A$, defines the attenuation of the intensity of light of wavelength $\lambda$ as it travels through a juice sample:
+
+\begin{equation}
+A(\lambda) = -\log\left(\frac{I(\lambda)}{I_0(\lambda)}\right),
+\end{equation}
+
+where $I_0(\lambda)$ is the intensity of light incident on the sample and $I(\lambda)$ is the intensity transmitted through it.
+
+The Beer-Lambert law states that this absorbance is proportional to both the concentration of the absorbing medium and the path length of light:
+
+\begin{equation}
+A(\lambda) = \varepsilon(\lambda)\, C\, l,
+\end{equation}
+
+where $\varepsilon(\lambda)$ is the absorptivity of the sample at wavelength $\lambda$, $C$ is the concentration of the absorbing medium and $l$ is the path length of light through the sample. Importantly, this law assumes a monochromatic source of light and no scattering.
+
+The spectrum of absorbance against wavelength acts as a fingerprint for the sample and can be used to distinguish different fruit juices from each other.
+
+\section{Measuring the Absorption Spectrum}
+
+Spectral filtering and Dispersion are two methods of wavelength selection that allow the intensity spectrum to be measured.
+
+Dispersion is achieved by using a diffraction grating to spatially resolve the light into its spectral components. The grating equation relates the wavelength of light to the beam angles incident and exiting the grating:
+
+\begin{equation}
+d\left(\sin\alpha + \sin\beta\right) = m\lambda,
+\end{equation}
+
+where $d$ is the groove spacing of the grating, $\alpha$ and $\beta$ are the incident and exiting beam angles measured from the grating normal, and $m$ is the diffraction order.
+
+Diffraction gratings have a fundamental resolving power limit given by
+
+\begin{equation}
+\frac{\lambda}{d\lambda_{\min}} = mN,
+\end{equation}\label{eq:resolving power}
+
+where $d\lambda_{\min}$ is the smallest wavelength interval the grating can resolve at wavelength $\lambda$ and $N$ is the number of illuminated grooves.
+
+The spatially resolved spectrum is then focused onto a detector. This can be by simply rotating the spectrum across one photodiode or by using a CCD camera to capture the full spectrum at once.
+
+The method we use in our device is spectral filtering, it is the simpler of the two methods. The sensor holds multiple photodiodes, or channels, that are sensitive to different (sometimes overlapping) regions of the light spectrum. Each channel counts photons belonging to its region of the spectrum, modulated by a sensitivity function, and returns the total count after an exposure time. The spectral coverage and resolving power of the sensor is limited to how many channels it holds and how wide they are.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/as-found/fig-2-1-as7343-spectral-responsivity-datasheet.png}
+    \caption[AS7343 channel responsivity]{[Placeholder: add datasheet citation, version and figure number.] Spectral responsivity of the AS7343 channels, reproduced from the manufacturer's datasheet.}
+    \label{fig:as7343-responsivity}
+\end{figure}
+
+Absorption can be calculated from photon counts by comparison with a reference sample known as a blank:
+
+\begin{equation}
+A(\lambda) = -\log_{10}\left(\frac{N_{\text{s}}(\lambda)}{N_{\text{b}}(\lambda)}\right),
+\end{equation}
+
+where $N_{\text{s}}(\lambda)$ and $N_{\text{b}}(\lambda)$ are the photon counts recorded for the sample and the blank over the same exposure time. The blank in the juice detection example is a sample of pure water. Using the Beer-Lambert law we can then relate absorption to the sample concentration and absorptivity.
+
+\section{Limitations of the Experimental Methods}
+
+\subsection{Polychromatic Light and Finite Bandwidth}
+
+Neither method of measuring the absorption satisfy the Beer-Lambert law's requirement of monochromatic light. The absorption is given by
+
+\begin{equation}
+A_{\text{meas}} = -\log_{10}\left(\frac{\int S(\lambda)\, I_0(\lambda)\, 10^{-\varepsilon(\lambda)Cl}\, d\lambda}{\int S(\lambda)\, I_0(\lambda)\, d\lambda}\right),
+\end{equation}
+
+where $A_{\text{meas}}$ is the absorbance measured by a channel, $T(\lambda)$ is the spectral sensitivity of that channel, $I_0(\lambda)$ is the source intensity incident on the sample and $10^{-A(\lambda)}$ gives the fraction of light transmitted at wavelength $\lambda$.
+
+Fundamentally, the diffraction grating cannot infinitesimally resolve the spectrum, shown by equation \ref{eq:resolving power}. In reality this limit is dominated by the optics and pixel width of the sensor, so the measured absorbance is the average over a band of width $\Delta\lambda$:
+
+\begin{equation}
+\bar{A}(\lambda_0) = \frac{1}{\Delta\lambda}\int_{\lambda_0-\Delta\lambda/2}^{\lambda_0+\Delta\lambda/2} A(\lambda)\, d\lambda \approx A(\lambda_0),
+\end{equation}
+
+where $\lambda_0$ is the centre wavelength of the band and $\bar{A}(\lambda_0)$ is the band-averaged absorbance.
+
+Provided the absorptivity doesn't vary much over $\Delta\lambda$ this is a good approximation, and for juice this holds.
+
+For spectral filtering, using the AS7343 in our case, the limiting factor is the spectral width of the channels. On the order of 10s nanometres this is a much larger effect than for the diffraction grating. This makes the approximation less effective, but it is still useful for juice in cases that the absorptivity varies slowly over wavelength.
+
+We must also consider the light source. We can only probe absorption over spectral regions that the source emits. In spectral filtering, if the spectral coverage of the source does not extend the range of the sensitivity of the channel, the absorption calculated over the channel will be weighted towards the end with higher source intensity.
+
+\subsection{Scattering}
+
+The Beer-Lambert law also assumes no scattering. Artifacts like pulp and bubbles in the juice sample will scatter light in the visible range that can raise or lower the measured intensity.
+

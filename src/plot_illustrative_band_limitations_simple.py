@@ -17,6 +17,8 @@ Run from the project root:
     .venv\\Scripts\\python.exe src/plot_illustrative_band_limitations_simple.py
 Writes figures/illustrative-source-filter-absorbance-simple.png and .pdf.
 Refuses to overwrite existing files unless --overwrite is given.
+Text is set by LaTeX in the SciencePlots style (see report_style.py), so it needs
+SciencePlots and a LaTeX installation.
 """
 
 import argparse
@@ -24,6 +26,7 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from report_style import bold, heatmap_ticks, italic, use_report_style  # noqa: F401
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,12 +73,7 @@ def main():
     a_true = true_absorbance(WL)
     t_true = 10.0 ** (-a_true)
 
-    plt.rcParams.update({
-        "font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9,
-        "xtick.labelsize": 8, "axes.spines.top": False,
-        "axes.spines.right": False, "axes.titlelocation": "left",
-        "pdf.fonttype": 42, "savefig.bbox": "tight", "savefig.dpi": 400,
-    })
+    use_report_style({'font.size': 9, 'axes.titlesize': 9, 'axes.labelsize': 9, 'xtick.labelsize': 8, 'axes.titlelocation': 'left', 'savefig.dpi': 400})
     fig, (ax_s, ax_d, ax_a, ax_m) = plt.subplots(
         4, 1, figsize=(6.0, 6.4), sharex=True,
         gridspec_kw=dict(hspace=0.45))

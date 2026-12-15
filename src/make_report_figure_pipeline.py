@@ -16,7 +16,7 @@ Counts (spectra, runs, runs per period, bands) are read from
 src/spectrometer-data/concentration-series/juice-analysis-set-20261212.csv, so the figure stays
 true to the data. Methods follow src/spectrometer_logger.py (absorbance), src/CLAUDE.md section 2
 (readings and flags) and src/make_report_figures_classification.py (features, models, evaluation).
-Refuses to overwrite unless --overwrite; --outdir writes elsewhere. Needs pandas and matplotlib.
+Refuses to overwrite unless --overwrite; --outdir writes elsewhere. Needs pandas, matplotlib, SciencePlots and LaTeX (see report_style.py).
 """
 import argparse
 from pathlib import Path
@@ -24,6 +24,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from report_style import bold, heatmap_ticks, italic, use_report_style  # noqa: F401
 import numpy as np
 import pandas as pd
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
@@ -50,7 +51,7 @@ def counts():
 
 def box(ax, x, y, w, h, step, title, lines, fill=GREY, edge=EDGE):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.06", fc=fill, ec=edge, lw=0.8))
-    ax.text(x + 0.08, y + h - 0.08, f"{step}  {title}", ha="left", va="top", fontsize=8.5, fontweight="bold", color=TEXT)
+    ax.text(x + 0.08, y + h - 0.08, bold(f"{step}  {title}"), ha="left", va="top", fontsize=8.5, color=TEXT)
     ax.text(x + 0.08, y + h - 0.34, "\n".join(lines), ha="left", va="top", fontsize=7.5, color=TEXT, linespacing=1.35)
 
 
@@ -94,7 +95,7 @@ def draw_simple(out):
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
     ytitle = H - 0.12
     for xc, t in [(0.95, "Sensor data"), (2.95, "Feature extraction"), (4.45, "Task"), (5.45, "Model selection")]:
-        ax.text(xc, ytitle, t, ha="center", va="top", fontsize=9, fontweight="bold", color=TEXT)
+        ax.text(xc, ytitle, bold(t), ha="center", va="top", fontsize=9, color=TEXT)
     # 1 spectrum
     sp = fig.add_axes([0.40 / W, 0.55 / H, 1.15 / W, 1.15 / H])
     sp.plot(wl, a, color=EDGE, lw=0.8, zorder=1)
@@ -104,13 +105,13 @@ def draw_simple(out):
     sp.set_yticks([0, 0.4, 0.8]); sp.set_ylim(0, 0.85)
     for side in ["top", "right"]:
         sp.spines[side].set_visible(False)
-    ax.text(0.98, 0.12, f"{len(wl)} bands; blackcurrant, {EXAMPLE['concentration']:g} %", ha="center", va="bottom", fontsize=7, color=EDGE)
+    ax.text(0.98, 0.12, f"{len(wl)} bands; blackcurrant, {EXAMPLE['concentration']:g} \\%", ha="center", va="bottom", fontsize=7, color=EDGE)
     arrow(ax, (1.62, 1.22), (2.0, 1.22))
     # 2 feature vectors
     snv_lines = [f"{v:.2f}".replace("-", "−") for v in s_vec[:3]] + ["$\\vdots$", f"{s_vec[-1]:.2f}".replace("-", "−")]
     shape_lines = [f"{sh[0]:.0f} nm", f"{sh[1]:.0f} nm", f"{sh[2]:.2f}".replace("-", "−"), f"{sh[3]:.2f}", f"{sh[4]:.2f}"]
     bracket_vector(ax, 2.12, 1.78, snv_lines, f"SNV ({len(s_vec)})")
-    ax.text(2.95, 1.28, "or", ha="center", va="center", fontsize=8, style="italic", color=EDGE)
+    ax.text(2.95, 1.28, italic("or"), ha="center", va="center", fontsize=8, color=EDGE)
     bracket_vector(ax, 3.17, 1.78, shape_lines, "Shape (5)", width=0.66)
     ax.text(2.95, 0.12, "Both remove concentration", ha="center", va="bottom", fontsize=7, color=EDGE)
     # 3 tasks
@@ -135,7 +136,7 @@ RED_F, RED_E, BLUE_F, BLUE_E = "#F8CECC", "#B85450", "#DAE8FC", "#6C8EBF"
 def fbox(ax, x, y, w, h, kind, title, sub=None):
     fc, ec = (RED_F, RED_E) if kind == "io" else (BLUE_F, BLUE_E)
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.07", fc=fc, ec=ec, lw=0.9, zorder=2))
-    ax.text(x + w / 2, y + h - 0.07, title, ha="center", va="top", fontsize=8, fontweight="bold", color=TEXT, zorder=3, linespacing=1.1)
+    ax.text(x + w / 2, y + h - 0.07, bold(title), ha="center", va="top", fontsize=8, color=TEXT, zorder=3, linespacing=1.1)
     if sub:
         ax.text(x + w / 2, y + 0.06, sub, ha="center", va="bottom", fontsize=6.8, color=TEXT, zorder=3, linespacing=1.15)
 
@@ -196,7 +197,7 @@ def draw_flow(out):
     m = mini_axes(fig, W, H, xs[3] + 0.3, ybot + 0.3, bw - 0.55, 0.36)
     m.plot([0, 1], [0, 1], color=BLUE_E, lw=1.0); m.plot([0.2, 0.45, 0.7], [0.25, 0.42, 0.72], "o", ms=1.8, color=TEXT)
     m.set_xticks([]); m.set_yticks([]); m.set_xlim(0, 1); m.set_ylim(0, 1)
-    fbox(ax, xs[4], ybot + 0.2, bw, bh - 0.4, "io", "Concentration\n(% juice)", "leave one batch out;\nRMSE")
+    fbox(ax, xs[4], ybot + 0.2, bw, bh - 0.4, "io", "Concentration\n(\\% juice)", "leave one batch out;\nRMSE")
     # arrows
     arrow(ax, (xs[0] + bw, ymid + bh / 2), (xs[1], ymid + bh / 2))
     arrow(ax, (xs[1] + bw, ymid + bh / 2 + 0.1), (xs[2], ytop + bh / 2))
@@ -207,7 +208,7 @@ def draw_flow(out):
     # the predicted juice selects the regression model
     ax.add_patch(FancyArrowPatch((xs[4] + bw / 2, ytop + 0.2), (xs[3] + bw / 2 + 0.15, ybot + bh), arrowstyle="-|>", mutation_scale=8,
                                  lw=0.8, color="black", ls=(0, (3, 2)), shrinkA=2, shrinkB=2, connectionstyle="arc3,rad=-0.25"))
-    ax.text(xs[4] + 0.5, H / 2 + 0.02, "juice selects\nthe model", ha="center", va="center", fontsize=6.5, color="black", style="italic", linespacing=1.1)
+    ax.text(xs[4] + 0.5, H / 2 + 0.02, italic("juice selects\nthe model"), ha="center", va="center", fontsize=6.5, color="black", linespacing=1.1)
     fig.savefig(out, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
@@ -222,9 +223,7 @@ def main():
     if out.exists() and not args.overwrite:
         raise SystemExit(f"Output exists; rerun with --overwrite: {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
-    plt.rcParams.update({"font.family": "serif",
-                         "font.serif": ["Times New Roman", "TeX Gyre Termes", "Nimbus Roman", "DejaVu Serif"],
-                         "pdf.fonttype": 42, "mathtext.fontset": "stix"})
+    use_report_style()
     if args.style in ("simple", "flow"):
         (draw_simple if args.style == "simple" else draw_flow)(out)
         print("wrote", out)
@@ -287,15 +286,15 @@ def main():
     arrow(ax, (x[2] + bw / 2, y1), (x[1] + bw / 2, y2 + bh), rad=0.0)
     arrow(ax, (x[0] + bw, mid2), (x[1], mid2))
     arrow(ax, (x[1] + bw, mid2), (x[2], mid2))
-    ax.text((x[2] + x[1] + bw) / 2 + 0.08, (y1 + y2 + bh) / 2 + 0.06, "features", fontsize=7, color=EDGE, ha="center", va="bottom", style="italic")
-    ax.text(x[0] + bw + gap / 2, mid2 + 0.06, "labels", fontsize=7, color=EDGE, ha="center", va="bottom", style="italic")
+    ax.text((x[2] + x[1] + bw) / 2 + 0.08, (y1 + y2 + bh) / 2 + 0.06, italic("features"), fontsize=7, color=EDGE, ha="center", va="bottom")
+    ax.text(x[0] + bw + gap / 2, mid2 + 0.06, italic("labels"), fontsize=7, color=EDGE, ha="center", va="bottom")
 
     # evaluation panel
     eh = 1.30
     ey = y2 - 0.28 - eh
     ax.add_patch(FancyBboxPatch((0.05, ey), W - 0.1, eh, boxstyle="round,pad=0,rounding_size=0.06", fc="white", ec=EDGE, lw=0.8, ls="--"))
-    ax.text(0.13, ey + eh - 0.08, "7  Evaluation (unit of evaluation: a run, all concentrations of one preparation)",
-            ha="left", va="top", fontsize=8.5, fontweight="bold", color=TEXT)
+    ax.text(0.13, ey + eh - 0.08, bold("7  Evaluation (unit of evaluation: a run, all concentrations of one preparation)"),
+            ha="left", va="top", fontsize=8.5, color=TEXT)
     # leave one run out: tiles, one held out
     tx, ty, tw, th, tg = 0.18, ey + eh - 0.66, 0.135, 0.2, 0.025
     n_early = c["runs_early"]

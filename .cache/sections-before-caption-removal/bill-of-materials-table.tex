@@ -1,0 +1,38 @@
+% Bill of materials and cost. Source: README.md, section 3 (drafted 12 December 2026).
+% Totals re-checked by script on 14 December 2026 against the per-device column.
+% Rows the README still marks [CHECK] are flagged in comments below. Confirm them before submission.
+% Include with \input{sections/bill-of-materials-table} in sections/design.tex.
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption[Bill of materials and cost]{Bill of materials and cost for one device. Prices in GBP
+  including VAT, at retail list price on 12 December 2026. Where parts come in packs, the cost
+  per device is the share of the pack used; costs of makerspace stock are estimates.}
+  \label{tab:bom}
+  % Ragged-right columns use the array package, which siunitx (loaded in the preamble) loads.
+  \begin{tabular}{@{}r >{\raggedright\arraybackslash}p{0.2\textwidth} >{\raggedright\arraybackslash}p{0.5\textwidth} c r@{}}
+    \toprule
+    \# & Item & Description & Qty & Cost (\pounds) \\
+    \midrule
+    1 & Microcontroller & Arduino Nano 33 BLE Sense Rev2 & 1 & 40.50 \\ % [CHECK] budget status
+    2 & Spectral sensor & Pimoroni AS7343 breakout, 14 channels, I\textsuperscript{2}C & 1 & 18.90 \\ % [CHECK] bought from budget or supplied
+    3 & Display & 0.96\,in OLED, $128 \times 64$, SSD1306, I\textsuperscript{2}C & 1 & 4.00 \\
+    4 & Push button & 12\,mm tactile switch (pack of 10) & 1 & 0.19 \\
+    5 & LED & White, 10\,mm, diffused (pack of 25) & 1 & 0.31 \\ % [CHECK] source of the LED used
+    6 & Resistor & \SI{150}{\ohm}, 0.25\,W, through-hole & 1 & 0.02 \\ % [CHECK]
+    7 & Jumper wires & Female--female, 150\,mm (pack of 40) & 15 & 1.27 \\ % [CHECK]
+    8 & Filament & PLA, 1.75\,mm (Bambu Lab PLA Basic) & $\leq$190\,g & 4.18 \\ % [CHECK] replace with slicer weight
+    9 & Screws & M3 $\times$ 10 socket cap (end caps) & 8 & 0.40 \\ % [CHECK]
+    10 & Screws & M3 $\times$ 12 (panel and under-plate) & 6 & 0.30 \\ % [CHECK]
+    11 & Nuts & M3 hex (under-plate) & 2 & 0.10 \\ % [CHECK]
+    12 & Consumables & Solder, heat-shrink tubing, 1\,mm foam pad & -- & 0.50 \\ % [CHECK]
+    13 & USB cable & USB-A to micro-B, data-capable & 1 & -- \\
+    14 & Cuvettes & 10\,mm path, $12 \times 12$\,mm outer & -- & -- \\ % [CHECK] part number
+    \midrule
+    \multicolumn{4}{@{}l}{Total per device, excluding the microcontroller} & 30.17 \\
+    \multicolumn{4}{@{}l}{Total per device, including the microcontroller} & 70.67 \\
+    \bottomrule
+  \end{tabular}
+
+\end{table}

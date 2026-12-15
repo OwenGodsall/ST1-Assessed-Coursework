@@ -19,6 +19,8 @@ Run from the project root:
     .venv\\Scripts\\python.exe src/plot_illustrative_band_limitations.py
 Writes figures/illustrative-source-filter-absorbance.png and .pdf. Refuses to
 overwrite existing files unless --overwrite is given.
+Text is set by LaTeX in the SciencePlots style (see report_style.py), so it needs
+SciencePlots and a LaTeX installation.
 """
 
 import argparse
@@ -26,6 +28,7 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from report_style import bold, heatmap_ticks, italic, use_report_style  # noqa: F401
 import numpy as np
 from matplotlib.patches import Patch
 from matplotlib.lines import Line2D
@@ -118,13 +121,7 @@ def compute():
 
 
 def draw(i0, a_true, rows):
-    plt.rcParams.update({
-        "font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9,
-        "legend.fontsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7,
-        "axes.spines.top": False, "axes.spines.right": False,
-        "axes.titlelocation": "left", "legend.frameon": False,
-        "pdf.fonttype": 42, "savefig.bbox": "tight", "savefig.dpi": 400,
-    })
+    use_report_style({'font.size': 9, 'axes.titlesize': 9, 'axes.labelsize': 9, 'legend.fontsize': 8, 'xtick.labelsize': 7, 'ytick.labelsize': 7, 'axes.titlelocation': 'left', 'savefig.dpi': 400})
     fig, axes = plt.subplots(
         5, 1, figsize=(7.2, 9.6), sharex=True,
         gridspec_kw=dict(height_ratios=[1.0, 1.35, 0.95, 1.4, 0.7], hspace=0.42))
@@ -143,7 +140,7 @@ def draw(i0, a_true, rows):
                   arrowprops=dict(arrowstyle="-", lw=0.6, color=GREY))
     ax_s.annotate("phosphor emission", xy=(600, 0.52), xytext=(640, 0.82), fontsize=8,
                   arrowprops=dict(arrowstyle="-", lw=0.6, color=GREY))
-    ax_s.text(890, 0.35, f"shaded: $I_0$ < {SOURCE_LIMIT:.0%} of peak",
+    ax_s.text(890, 0.35, f"shaded: $I_0 < {SOURCE_LIMIT * 100:.0f}$\\% of peak",
               ha="right", fontsize=8, color=GREY)
 
     # b: detection, filter alone (line) and source x filter (fill)
@@ -192,7 +189,7 @@ def draw(i0, a_true, rows):
         labels=["true absorbance",
                 "band value at nominal centre (bar: FWHM)",
                 "band value, source-limited",
-                "A > 2: under 1 % transmitted, near noise floor"],
+                "$A > 2$: under 1 \\% transmitted, near noise floor"],
         loc="center right", bbox_to_anchor=(1.0, 0.45))
     f3 = next(r for r in rows if r["name"] == "F3")
     ax_r.annotate("edge inside the band:\nA biased low",
@@ -215,8 +212,8 @@ def draw(i0, a_true, rows):
     ax_e.set_ylim(min(lo, 0) * 1.15 - 0.05, max(hi, 0) * 1.15 + 0.05)
 
     for ax, letter in zip(axes, "abcde"):
-        ax.text(-0.1, 1.04, letter, transform=ax.transAxes,
-                fontsize=10, fontweight="bold", va="bottom")
+        ax.text(-0.1, 1.04, bold(letter), transform=ax.transAxes,
+                fontsize=10, va="bottom")
     return fig
 
 
