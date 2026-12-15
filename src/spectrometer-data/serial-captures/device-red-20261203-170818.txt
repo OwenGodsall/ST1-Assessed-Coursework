@@ -1,1 +1,0 @@
-﻿# label=red started=2026-12-03T17:08:19.1638175+00:00 port=System.IO.Ports.SerialPort

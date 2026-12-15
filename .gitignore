@@ -1,3 +1,12 @@
-.venv
-src/__pycache__
-ST1-Principles-of-Sensing-Report
+# Python
+.venv/
+__pycache__/
+
+# The report has its own git repository
+ST1-Principles-of-Sensing-Report/
+
+# Owen's working files: log, agent notes, superseded designs and data, admin
+owen-private/
+
+# Agent instructions (kept in place so agents read them)
+CLAUDE.md

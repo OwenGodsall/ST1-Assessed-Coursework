@@ -1,1 +1,0 @@
-﻿# label=red started=2026-12-03T17:09:20.0996390+00:00 port=COM11
