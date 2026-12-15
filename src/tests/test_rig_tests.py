@@ -102,7 +102,8 @@ class LeakTests(RigTestCase):
         self.assertEqual(code, 0)
         self.assertEqual(verdict(summary_of(self.outdir, "leak")), "PASS")
         with open(raw_path(self.outdir, "leak"), newline="") as f:
-            self.assertEqual(sum(1 for _ in csv.reader(f)) - 1, 4 * 6 * 12)
+            self.assertEqual(sum(1 for _ in csv.reader(f)) - 1,
+                             len(rt.LEAK_STEPS) * rt.LEAK_MEASUREMENTS * 12)
 
 
 class WarmupTests(RigTestCase):

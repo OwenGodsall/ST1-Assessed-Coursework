@@ -25,7 +25,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from spectrometer_logger import (BANDS, RAW_COLUMNS, Arduino, MeasurementError,
+from spectrometer_logger import (BANDS, DISCARD, RAW_COLUMNS, Arduino, MeasurementError,
                                  absorbance, find_port)
 
 # ---------------------------------------------------------------- settings and thresholds
@@ -40,9 +40,14 @@ DEFAULT_INTEGRATION = 4
 # is above this value. Dim bands are reported but do not decide pass or fail.
 CORE_MIN_MEAN = 1000
 
-# leak: lights and torch on water. Each step has 6 measurements, first discarded.
+# Measurement counts below are totals per block. The first DISCARD of each block are
+# written with kept = 0; DISCARD is 0 since 14 December 2026 (always-on LED), so
+# every measurement is kept. Runs before then took one extra measurement and
+# discarded it (6 per leak, range and blank block, 3 per reseat set).
+
+# leak: lights and torch on water. Each step has 5 measurements, all kept.
 LEAK_STEPS = ["lights-normal", "torch-seams", "lights-off", "lights-normal-repeat"]
-LEAK_MEASUREMENTS = 6
+LEAK_MEASUREMENTS = 5
 LEAK_MAX_PCT = 0.2             # core-band net change on the torch step, percent
 LEAK_MAX_DARK_RISE = 5         # dark count rise on the torch step, counts
 
@@ -57,14 +62,14 @@ WARMUP_LED_NOTE = "held on with 1 between readings; switched off only during eac
 
 # reseat: water blank, N sample sets, closing water blank.
 RESEAT_SETS = 5
-RESEAT_SET_MEASUREMENTS = 3    # first discarded, so 2 kept per set
-RESEAT_BLANK_MEASUREMENTS = 6  # first discarded
+RESEAT_SET_MEASUREMENTS = 2    # all kept: 2 per set, as before
+RESEAT_BLANK_MEASUREMENTS = 5  # all kept
 RESEAT_MAX_SD_A = 0.005        # across-reinsertion SD of A on each qualifying core band
 RESEAT_A_MIN = 0.1
 RESEAT_A_MAX = 1.5
 
 # range: water at each integration, then the optional sample.
-RANGE_MEASUREMENTS = 6         # first discarded
+RANGE_MEASUREMENTS = 5         # all kept
 RANGE_CEILING_COUNTS = 50      # measurable floor used for the absorbance ceiling
 
 SUMMARY_HEADER = ["section", "band", "measure", "value"]
@@ -482,11 +487,11 @@ class Session:
                 raise StepSkipped(step)
             raise StopTest(f"Stopped at {step}. Partial data is in {self.raw_path}.")
 
-    def measure_block(self, step, label, kind, n, discard_first=True):
+    def measure_block(self, step, label, kind, n, discard=DISCARD):
+        """n measurements in total; the first `discard` are written with kept = 0."""
         for i in range(n):
             m = self.measure_one(step)
-            self.write_measurement(m, step, label, kind, i,
-                                   0 if (discard_first and i == 0) else 1)
+            self.write_measurement(m, step, label, kind, i, 0 if i < discard else 1)
 
     def write_summary(self, res):
         path = self.path("-summary.csv")

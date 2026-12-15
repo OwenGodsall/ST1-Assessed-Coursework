@@ -130,11 +130,11 @@ Each plot has two panels. Left: absorbance against water by band centre waveleng
 
 Session 1:
 
-![Session 1 absorbance spectra and net counts](../src/spectrometer-data/spectra-plot-20261119-192355.png)
+![Session 1 absorbance spectra and net counts](../src/spectrometer-data/juice-sessions/plots/spectra-plot-20261119-192355.png)
 
 Session 2:
 
-![Session 2 absorbance spectra and net counts](../src/spectrometer-data/spectra-plot-20261119-193716.png)
+![Session 2 absorbance spectra and net counts](../src/spectrometer-data/juice-sessions/plots/spectra-plot-20261119-193716.png)
 
 #### What the plots show
 - Blackcurrant: absorbance 0.923 to 1.170 from 425 to 550 nm, with the maximum of 1.170 at 515 nm. It falls to 0.103 at 640 nm and 0.044 to 0.049 at 690 and 745 nm. 405 nm is excluded.
@@ -355,7 +355,7 @@ Photo of the Grove Beginner Kit (foreground) beside the breadboard with the Ardu
 
 Values are percent change in net counts against lights-normal, ± the standard error of the five repeats. Dark rise is the change in mean dark counts against lights-normal, in counts.
 
-![Leak test: change in net counts and dark rise by band](../src/spectrometer-data/rig-test-leak-plot-20261204-144715.png)
+![Leak test: change in net counts and dark rise by band](../src/spectrometer-data/rig-tests/leak/plots/rig-test-leak-plot-20261204-144715.png)
 
 ### LED warm-up on water
 - One reading every 30 s for 20 minutes on water, 4x integration, gain 256x. The LED was off for 5 minutes before the start and held on for the run, switched off only during each dark read.
@@ -381,7 +381,7 @@ Values are percent change in net counts against lights-normal, ± the standard e
 
 Final means for F1 and F8 are calculated by the same method as the summary, which omits them. Drift is from the summary, so it is not given for those two bands.
 
-![Warm-up: net counts per band against time](../src/spectrometer-data/rig-test-warmup-plot-20261204-144715.png)
+![Warm-up: net counts per band against time](../src/spectrometer-data/rig-tests/warmup/plots/rig-test-warmup-plot-20261204-144715.png)
 
 ### Comparison of the two tests
 - The leak test ran from cold, during the first 6 minutes after the LED was switched on. In that window the warm-up counts fall by about 0.2%. The leak test's drift of about 0.14% over the same time is consistent with this.
@@ -420,7 +420,7 @@ Final means for F1 and F8 are calculated by the same method as the summary, whic
 
 Mean A and SD A are across the five sets. Within-set SD A is the mean of the logger's SD across the two kept readings in each set. Blank change is closing minus opening water blank, in percent of the opening blank.
 
-![Cuvette reinsertion: each set against the mean, and SD across sets](../src/spectrometer-data/rig-test-reseat-plot-20261204-150843.png)
+![Cuvette reinsertion: each set against the mean, and SD across sets](../src/spectrometer-data/rig-tests/reseat/plots/rig-test-reseat-plot-20261204-150843.png)
 
 ### Concentration series logger
 - Wrote `src/concentration_logger.py` with a Claude Code agent, at Owen's request, for measuring juices at several concentrations. The script reuses the measurement, blank and absorbance functions of `src/spectrometer_logger.py`.
@@ -451,7 +451,7 @@ Mean A and SD A are across the five sets. Within-set SD A is the mean of the log
 
 Absorbance against the opening blank, one line per concentration. Line opacity increases with concentration.
 
-![Absorbance spectra by concentration, 4 December run](../src/spectrometer-data/concentration-plot-20261204-174312.png)
+![Absorbance spectra by concentration, 4 December run](../src/spectrometer-data/concentration-series/plots/concentration-plot-20261204-174312.png)
 
 - Juice: apple.
 - [Gap: what the percentage concentration refers to (volume fraction, dilution factor).]
@@ -1174,7 +1174,7 @@ Balanced accuracy, three colour classes (chance 0.33):
 - Owen found outlying apple spectra at 50 % and above in the notebook's time block 3 (18:47 to 18:55), which is batch 2 in Owen's numbering.
 - In the five shape features (standardised), these spectra lie 2.01 to 3.03 standard-deviation units from the median of the three batches at 50, 70 and 100 %; the other two batches lie within 0.27.
 - One of them (50 %) is misclassified in leave one run out, by both the linear SVM and the random forest. Leaving the three spectra out changes five-juice balanced accuracy by at most 0.01, and the colour classes from 0.98 to 0.99 to 1.00. They are kept in the analysis.
-- The apple run in that block was the last of the day, was measured 51 to 58 minutes after its file's only blank (17:57), and took 7 minutes against 12 and 10 minutes for the other two apple runs.
+- The apple run in that block was the last of the day, was blanked against the water blank taken at 18:46 (about 2 minutes before its first sample at 18:47:55), and took 7 minutes against 12 and 10 minutes for the other two apple runs. (Corrected 14 December, confirmed by Owen: this line first said the run was measured 51 to 58 minutes after its file's only blank at 17:57. `raw-readings-20261209-175659.csv` holds eight water blanks, and the blank values stored with the run's rows match the 18:46 blank.)
 - [Gap: cause of the outliers. Owen does not know.]
 
 ### Blanking and min-max scaling
@@ -1222,6 +1222,131 @@ Generated by script from the table above. Units are absorbance. A negative mean 
 - Owen notes that the device has absorbance limitations.
 - Possible contributing factor, not confirmed: pulp scatter. Orange and pineapple contain pulp, and light scattered out of the beam, or reaching the detector, changes the apparent absorbance. The device and the reference may differ in how they treat scatter. Apple, blackcurrant and cranberry show the smallest differences.
 - [Gap: path length of the reference cuvette.]
+
+---
+
+## 13 December 2026 (sensor response and under-reading)
+
+Explanation of the AS7343 spectral responsivity graph and of why the device under-reads absorbance in F1 and F2 and for orange and pineapple. Analysis only, no new measurements.
+
+Sources: the AS7343 spectral responsivity figure (datasheet), water blank at 4x in `src/spectrometer-data/juice-sessions/raw-readings-20261202-115338.csv`, yellow dye in `src/spectrometer-data/calibration_data/concentration-results-20261208-180103.csv` and `Y.TXT`, and `src/spectrometer-data/reference-comparison/reference-comparison-20261212-220515.csv`. Ratios are medians of device absorbance divided by reference absorbance, for reference values between 0.05 and 1.0.
+
+### What the graph means
+Each channel is not one wavelength. The curve shows the range of colours a channel collects, and how strongly it responds to each one. F1 is labelled 405 nm, but it collects light from roughly 380 to 430 nm. A tiny amount also gets through from much further away, too small to see on this plot.
+
+So each number the sensor gives is a mix: how much light the LED produced at each colour, times how much the juice let through, times the channel's curve, added up. The absorbance at "405 nm" is really the absorbance of whatever light reached F1. That is only the same as the true 405 nm value if most of that light really was near 405 nm.
+
+### Why F1 and F2 read too low
+Two things work against these channels:
+- The white LED makes almost no violet light. Most of its output is at 450 to 600 nm.
+- F1 and F2 are the least sensitive channels on the graph. Their peaks are 0.19 and 0.27, against 0.6 to 0.8 for the others.
+
+So F1 gets very little real 405 nm light: 459 counts on water, against 34,754 for FY. The tiny leak of green and yellow light through the F1 filter then becomes a large share of what it counts.
+
+That matters because juice absorbs violet strongly but green much less. The leaked green light passes through the juice easily, so F1 sees more light than it should. More light means a lower absorbance.
+
+The yellow dye shows this. The dye blocks about 97% of 405 nm light, according to the reference. F1 still saw 61% of its light get through, so most of F1's signal must be light from outside its band. F2 has the same problem, less severely.
+
+For interpretation: treat F1 and F2 as unreliable with this LED. Their shape is roughly right, but their absorbance values are too low.
+
+### Why orange and pineapple read too low
+The response graph does not explain this one. A filter effect would make some channels wrong and leave others right. Orange and pineapple read about 54 to 79% of the reference on every channel from FZ to F8, from blue through to red. An error that similar across all channels points to the sample, not the sensor.
+
+The most likely cause is pulp scattering the light. Think of shining a torch through frosted glass:
+- The lab spectrophotometer has a narrow beam and a detector far away. Light scattered sideways by pulp misses the detector, so it is counted as absorbed. That gives a higher absorbance.
+- The sensor sits right behind the cuvette and sees a wide angle. It catches much of the scattered light, so it counts it as transmitted. That gives a lower absorbance.
+
+Clear juices such as blackcurrant and cranberry do not scatter much. That is why they agree with the reference to within about 15% in the middle bands (F2 to F5).
+
+### What this means for the spectra
+
+| Channels | How to treat them |
+|---|---|
+| F3 to F7, FZ, FY, FXL | Trustworthy for spectral shape. Use them for classification. |
+| F1, F2 | Too low because of LED and filter leakage. Dropping them, as the classifier already does, is justified. |
+| Orange and pineapple, every channel | The shape is fine, but values are scaled down by scattering. They can still be told apart. Do not compare their absolute absorbance with the lab instrument. |
+
+Framing for the report: the F1 and F2 problem is a light-source and filter limit. The orange and pineapple problem is a difference in optical geometry between the two instruments, not a sensor error.
+
+---
+
+## 14 December 2026 (report figures and project housekeeping)
+
+No new measurements. Work with Claude agents.
+
+### Illustrative band-limitation figures
+- `src/plot_illustrative_band_limitations.py` writes `figures/illustrative-source-filter-absorbance.png` and `.pdf`. Every curve is modelled, not measured: a generic white phosphor LED, the AS7343 channels as Gaussians at the datasheet peak and FWHM (DS001046 v6-00), and an illustrative absorbance curve. It shows the band value each channel would report against the true curve, and marks channels with little source light as source-limited.
+- `src/plot_illustrative_band_limitations_simple.py` writes a three-channel version, `figures/illustrative-source-filter-absorbance-simple.png` and `.pdf`: F1 with a weak source, F3 with an absorbance edge inside the band (reads low), F5 in a flat region (matches).
+- Both scripts refuse to overwrite their outputs unless run with `--overwrite`. Both are described in `src/CLAUDE.md`.
+
+### Report figures
+- New folder `ST1-Principles-of-Sensing-Report/figures/as-found/`: unedited copies of the existing figures that could go in the report, renamed by proposed chapter and figure number. `figure-list.md` in the folder gives the source of each file and lists the figures not yet made (optical-path cross-section, water-blank counts per channel, concentration calibration curves, leave-one-run-out confusion matrices).
+- Five figures were extracted from stored notebook outputs (`calibration-comparison.ipynb`, cells 20, 22 and 24; `juice_concentration_regression.ipynb`, cell 26; `juice_pipeline_evaluation.ipynb`, cell 20). They exist only as PNG.
+- Owen added the AS7343 spectral responsivity plot from the datasheet as figure 2.1 (`fig-2-1-as7343-spectral-responsivity-datasheet.png`, cropped; the first screenshot with its border is kept as `...-with-border.png`). [Gap: datasheet version and figure number, for the caption and citation.]
+- Decisions stated by Owen: the grating schematic (2.1 in the first list) is dropped; the simple band-limitation figure may not be included; differences between the old and new device are omitted from the report; the as-found copies are for selection only, and the final figures will be made new.
+
+### Working copy
+- Owen stated that from 14 December all current code, figures and data are kept in `C:\Users\ogods\ST1-Principles-of-Sensing-Coursework`, not the OneDrive copy (`Assessed Coursework`). Recorded as a rule in `CLAUDE.md`.
+- A file-by-file comparison found the two copies identical apart from: the two plotting scripts above, their outputs and two preview images in `Claude outputs/` (only in OneDrive; copied across unchanged), today's additions to `CLAUDE.md` and `src/CLAUDE.md` (merged; nothing removed), and the log, which was newer in this copy (13 December entry). The OneDrive copy was not changed.
+- The log and `photos/` were moved from the project root into `log/`, the layout `CLAUDE.md` expects.
+- Six image links in the log that pointed at paths from before the 4 December reorganisation were corrected using `src/spectrometer-data/move-manifest-20261204.csv`. Every link in the log now resolves.
+
+---
+
+## 14 to 15 December 2026 (report figures and classifier evaluation)
+
+No new measurements. Analysis and report work with Claude agents.
+
+### Report figures and tables
+- Figure 3.2: `src/make_report_figure_optical_setup.py` labels Owen's OpenSCAD view of `SCAD_designs/juice-spectrometer-optical-box-v13.scad` (screenshot in `ST1-Principles-of-Sensing-Report/figures/as-found/fig-3-2-optical-setup-v13-cutaway.png`). Owen chose the version with parts lettered A to G (LED, tunnels, 4 mm apertures, cuvette, 6 mm sensor window, AS7343 board, support post): `figures/final/fig-3-2-optical-setup-lettered.pdf`. Owen stated that the rod behind the sensor board is the support that holds it in place.
+- Bill of materials: `ST1-Principles-of-Sensing-Report/sections/bill-of-materials-table.tex`, from `README.md` section 3, with item, description, quantity and cost per device only (Owen's choice). The rows marked [CHECK] in the README are still unconfirmed.
+- Classifier: `src/make_report_figures_classification.py` writes the combined balanced-accuracy table (`sections/classifier-results-table.tex`, `tables/classifier-balanced-accuracy.csv`), decision-tree confusion matrices for shape features and SNV (`figures/final/fig-4-7-confusion-matrices-*.pdf`), the SNV spectra by colour class (`fig-4-8-snv-spectra.pdf`), the shape-feature distributions (`fig-4-8-shape-feature-distributions.pdf`), the misclassified SNV spectra (`fig-4-9-misclassified-spectra-snv.pdf`), and confusion matrices for every model in `figures/reference/`. Its balanced accuracies match `src/juice_pipeline_grouped_evaluation.ipynb`.
+- Decisions stated by Owen: the report presents shape features and SNV side by side; logistic regression is removed from all classifier analysis; the wiring diagram goes in the documentation appendix only, with a general description in the main text.
+
+### Classifier results (leave one run out and day transfer)
+Generated from `tables/classifier-balanced-accuracy.csv`. Balanced accuracy; chance 0.20 for five juices, 0.33 for three colour classes. The uniform random baseline scores 0.20, 0.18, 0.13, 0.35, 0.29, 0.40 (five juices, then colour classes, in the column order below).
+
+| Features | Model | 5 juices, leave run out | 5 juices, 4-8 → 9 Dec | 5 juices, 9 → 4-8 Dec | 3 classes, leave run out | 3 classes, 4-8 → 9 Dec | 3 classes, 9 → 4-8 Dec |
+|---|---|---|---|---|---|---|---|
+| shape | Decision tree | 0.78 | 0.72 | 0.50 | 0.98 | 0.97 | 1.00 |
+| shape | Linear SVM | 0.58 | 0.56 | 0.50 | 0.99 | 0.84 | 1.00 |
+| shape | Random forest | 0.77 | 0.72 | 0.49 | 0.99 | 0.97 | 0.94 |
+| SNV | Decision tree | 0.90 | 0.75 | 0.50 | 0.96 | 1.00 | 0.97 |
+| SNV | Linear SVM | 0.57 | 0.75 | 0.50 | 0.99 | 1.00 | 0.97 |
+| SNV | Random forest | 0.85 | 0.75 | 0.50 | 0.99 | 1.00 | 1.00 |
+
+### Misclassified spectra (SNV, decision tree, leave one run out)
+- five juices: batch 0 pineapple (`4-8 Dec pineapple`), 10 of 10 spectra given orange, at 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 %.
+- five juices: batch 2 apple (`9 Dec run 15 apple`), 2 of 6 spectra given orange, at 50, 70 %.
+- colour classes: batch 0 blackcurrant (`4-8 Dec blackcurrant`), 6 of 10 spectra given yellow-orange, at 10, 20, 30, 40, 50, 60 %.
+- Apple `9 Dec run 15 apple` (batch 2): the F6_640 net counts drop between the 35 % and 50 % samples (15835.6 to 14048.6) and stay low; no other band moves. F6_640 absorbance in this run at 50, 70 and 100 % is 0.052, 0.056, 0.063, against 0.007 to 0.019 in the other apple runs at 50 and 70 %. This is the band behind the batch 2 apple outliers in the 12 December entry. [Gap: cause of the F6 step.]
+- Batch 0 blackcurrant in the colour-class task: the SNV decision tree splits on FXL_600 first; the run's standardised SNV value at FXL_600 falls with concentration and crosses the split threshold between 60 % and 70 %. With shape features, every model places all 10 spectra of this run in red-purple.
+
+### Random seed (notebook section 11)
+`juice_pipeline_grouped_evaluation.ipynb` now repeats leave one run out for seeds 0 to 9 and 42. The linear SVM gives identical predictions for any seed. The decision tree depends on the seed through tie-breaking between equally good splits, and the random forest through its random draws. Generated from the notebook output:
+
+| Task | Features | Model | Seed 42 | Seeds 0 to 9 and 42 | Batch 0 blackcurrant wrong (of 10) |
+|---|---|---|---|---|---|
+| colour classes | SNV | Decision tree | 0.96 | 0.90 to 0.96 | 6 |
+| colour classes | SNV | Random forest | 0.99 | 0.99 | 1 |
+| colour classes | shape | Decision tree | 0.98 | 0.97 to 1.00 | 0 |
+| colour classes | shape | Random forest | 0.99 | 0.98 to 0.99 | 0 |
+| five juices | SNV | Decision tree | 0.90 | 0.79 to 0.92 | 0 to 10 |
+| five juices | SNV | Random forest | 0.85 | 0.80 to 0.85 | 10 |
+| five juices | shape | Decision tree | 0.78 | 0.78 to 0.79 | 10 |
+| five juices | shape | Random forest | 0.77 | 0.76 to 0.77 | 10 |
+
+### Other notebook changes
+- Confusion matrices are now plotted after sections 5 and 6 of `juice_pipeline_grouped_evaluation.ipynb`.
+- Owen added the peak wavelength (`peak_wavelength_nm`) to the shape features on 14 December. Run as a separate feature set, it did not raise five-juice balanced accuracy and lowered some colour-class scores; Owen dropped it on 15 December. The notebook records this in its first cell.
+- Logistic regression is removed from the notebook (noted in its first cell). `juice_pipeline_evaluation.ipynb` is unchanged.
+
+### Blanks per run
+- From the blank values stored with each spectrum in `juice-analysis-set-20261212.csv`: 15 of 19 runs used one blank; 4 used two (`4-8 Dec pineapple`, `9 Dec run 08 orange`, `9 Dec run 11 orange`, `9 Dec run 12 pineapple`). 19 distinct blanks were used; 3 were shared by more than one run.
+- `raw-readings-20261209-175659.csv` holds eight water blanks between 17:57 and 18:56. The 12 December entry on the apple outliers was corrected (Owen confirmed): the run was blanked at 18:46, not 17:57.
+
+### Python environment
+- The `.venv` in this copy of the project is incomplete (numpy, matplotlib, pandas, scipy and pyserial missing) and its paths point to the OneDrive copy. Owen was given commands to rename it and build a new one. [Gap: whether the new `.venv` has been built.]
 
 ---
 

@@ -21,6 +21,11 @@ GAINS = ["64x", "128x", "256x"]
 DEFAULT_OUTDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               "spectrometer-data", "juice-sessions")
 INTEGRATIONS = [1, 2, 4, 8]   # multiples of the 1x integration (about 281 ms per cycle)
+# Measurements discarded at the start of each blank or sample set. 0 since
+# 14 December 2026: the LED is now on continuously (off only for each dark read),
+# so the first reading no longer carries the LED switch-on transient seen with the
+# earlier pulsed-LED sketch. Data taken before then discarded 1 (kept = 0 rows).
+DISCARD = 0
 
 # Files written after this change have the extra integration_x column and 12
 # bands, so they differ from the two pilot sessions of 19 November 2026
@@ -193,16 +198,19 @@ class Log:
 
 # ---------------------------------------------------------------- analysis
 
-def measure_repeats(arduino, log, kind, label, n):
-    """Take n + 1 measurements, discard the first, return per-band mean, sd and flags."""
+def measure_repeats(arduino, log, kind, label, n, discard=None):
+    """Take discard + n measurements, discard the first `discard` (default DISCARD, now 0),
+    and return per-band mean, sd and flags over the n kept ones."""
+    if discard is None:
+        discard = DISCARD
     kept = []
-    for i in range(n + 1):
+    for i in range(discard + n):
         m = arduino.measure_once()
         log.write("raw-readings", RAW_COLUMNS, [
-            [m["timestamp"], kind, label, i, int(i > 0), m["gain"], m["integration"], band,
+            [m["timestamp"], kind, label, i, int(i >= discard), m["gain"], m["integration"], band,
              BANDS[band], r["dark"], r["lit"], r["net"], r["flag"]]
             for band, r in m["bands"].items()])
-        if i > 0:
+        if i >= discard:
             kept.append(m)
 
     gains = {m["gain"] for m in kept}

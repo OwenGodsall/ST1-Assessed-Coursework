@@ -5,7 +5,8 @@
 // after retraining; do not edit it by hand.
 //
 // Measurement follows the training procedure (src/concentration_logger.py): gain 256x,
-// integration 4x, six dark/lit measurements per blank or sample, first discarded, five kept.
+// integration 4x, five dark/lit measurements per blank or sample, all kept (since 14 December
+// 2026; the training data took six and discarded the first, before the LED was always on).
 // Absorbance per band is -log10(sample net / blank net), using mean net counts over the kept readings.
 // The model uses the 10 bands other than F1_405 and F2_425.
 //
@@ -35,8 +36,9 @@ const unsigned long DEBOUNCE_MS = 40;
 const uint16_t SETTLE_MS = 200;
 
 // ---- measurement settings (match the training data) ----
-const uint8_t N_READINGS = 6;      // measurements per blank or sample
-const uint8_t N_DISCARD = 1;       // first measurement discarded
+const uint8_t N_READINGS = 5;      // measurements per blank or sample
+const uint8_t N_DISCARD = 0;       // none discarded since 14 December 2026 (always-on LED);
+                                   // the training data took 6 and discarded the first
 const uint8_t N_SENSOR = 12;       // channels read per measurement
 const int WEAK_NET = 50;           // a kept reading with net counts below this flags the band
 const uint16_t SATURATED = 65000;  // a lit reading at or above this flags the band
@@ -202,7 +204,8 @@ bool measureNet(int32_t *net, uint16_t *lit) {
   return true;
 }
 
-// Takes N_READINGS measurements, discards the first, and averages the rest per model band.
+// Takes N_READINGS measurements, discards the first N_DISCARD (now 0), and averages the rest
+// per model band.
 // Returns false if a read fails or a model band is flagged weak or saturated, with the reason in resultDetail.
 bool measureSpectrum(float meanNet[N_BANDS], const char *label) {
   const uint8_t kept = N_READINGS - N_DISCARD;

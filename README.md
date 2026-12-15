@@ -262,7 +262,7 @@ cover most steps; rename and reorder them into docs/images. -->
 
 - Juices: [TODO: products, brands, where bought, storage, opened dates]
 - Sample preparation: [TODO: dilution method, volumes, concentration steps, pulp handling, mixing before filling]
-- Measurement order and repeats: [TODO: 6 reads per sample, first discarded; order of concentrations; repeats per run; batches]
+- Measurement order and repeats: 5 reads per blank or sample, all kept, since 14 December 2026; every dataset before that took 6 and discarded the first. [TODO: order of concentrations; repeats per run; batches]
 - What a "run" is and why evaluation is by run, not by spectrum: [TODO]
 - Output files and naming: [TODO]
 - CSV schema: [TODO: final column list for raw and results files]

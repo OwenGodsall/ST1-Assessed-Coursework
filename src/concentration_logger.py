@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import spectrometer_logger as sl  # noqa: E402
 
-REPEATS = 5   # kept measurements per blank or sample (one extra is discarded)
+REPEATS = 5   # measurements per blank or sample, all kept (sl.DISCARD = 0 since 14 December 2026)
 
 CONC_COLUMNS = ["timestamp", "sample_index", "juice", "concentration", "concentration_unit",
                 "gain", "integration_x", "band", "wavelength_nm",

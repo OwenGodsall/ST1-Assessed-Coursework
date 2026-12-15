@@ -2,6 +2,8 @@
 
 Project: a spectrophotometer that identifies juice samples (AS7343 sensor, Arduino Nano 33 BLE, 3D-printed optical box, Python logging and analysis), with a report documenting the process and results. Extension: identify the age of the juices. Owner: Owen.
 
+**Working copy.** Since 14 December 2026 the working copy of the project is `C:\Users\ogods\ST1-Principles-of-Sensing-Coursework`. All new or updated code, data, figures, log entries and report files go here. The OneDrive copy (`...\CDT\ST1 - Principles of Sensing\Assessed Coursework`) is no longer updated: read from it only to recover something missing here, and do not write to it.
+
 This file holds the project-wide rules. **For the code and data, read `src/CLAUDE.md` before working in `src/` or `sketches/`.** It maps every script, notebook and data file, says which data files are current, superseded or unexplained, and lists the CSV schemas.
 
 ## Folder layout
@@ -17,6 +19,8 @@ This file holds the project-wide rules. **For the code and data, read `src/CLAUD
 | `spectrometer-data/` (root) | Empty since the 4 December reorganisation. All data is in `src/spectrometer-data/`. |
 | `README.md` | Replication documentation (draft, started 12 December). Sections with `[TODO]` or `[CHECK]` are unfinished. |
 | `hardware/wiring/` | Wiring diagram for the final device: `juice-spectrometer-wiring-diagram.svg` (editable source) and `.png`. |
+| `ST1-Principles-of-Sensing-Report/` | The LaTeX report (its own git repository; ignored by this one). Chapters in `sections/`. Report figures in `figures/`: `as-found/` holds unedited copies of existing figures gathered on 14 December, listed with their sources in `figure-list.md`; final figures will be made separately. |
+| `figures/` | Explanatory figures for the report written by scripts in `src/` (first: `illustrative-source-filter-absorbance.png` and `.pdf`, from `src/plot_illustrative_band_limitations.py`; a simpler three-channel version, `illustrative-source-filter-absorbance-simple`, from `src/plot_illustrative_band_limitations_simple.py`). Not measured data. |
 | `Sensor_MRes_ST1_Coursework.pdf` | The coursework brief. |
 | `PO REQUEST FORM ojg30 7-12-26.xlsx` | Purchase order request. Not part of the analysis. |
 | `.venv/` | Python environment for the project. |
@@ -36,7 +40,7 @@ This file holds the project-wide rules. **For the code and data, read `src/CLAUD
 - Take facts only from the project files or from Owen. If a file does not show something (juice condition, whether a cuvette was refilled, which lamp was used), ask. If Owen cannot answer yet, leave a bracketed gap such as `[Gap: ...]`.
 - For results, generate every table by script from the CSVs. Never type numbers by hand. Check every number in the prose against the CSVs before saving.
 - Plot file names carry the time the plot was written, not the session time. Confirm which session a plot shows by its values.
-- Some older log links point at paths from before the 4 December reorganisation. `src/spectrometer-data/move-manifest-20261204.csv` maps old paths to new ones.
+- Log links to pre-reorganisation paths were corrected on 14 December 2026. If an old path appears elsewhere (for example in `Claude outputs/`), `src/spectrometer-data/move-manifest-20261204.csv` maps old paths to new ones.
 - Keep the photo index table in the log up to date.
 
 ## When to update the log
