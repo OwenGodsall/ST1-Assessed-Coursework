@@ -20,7 +20,7 @@
 // full the device still measures and classifies but stores nothing and says so on screen.
 //
 // Keep or discard (button): after each blank or sample the screen shows the outcome (juice and
-// confidence, or why it is not valid) with "Tap: keep / Hold 1.5 s: discard", and waits for a
+// runner-up, or why it is not valid) with "Tap: keep / Hold 1.5 s: discard", and waits for a
 // press (no timeout). A tap (released before 1.5 s) stores the record; holding for 1.5 s
 // discards it and nothing is written to flash, so a discarded measurement cannot be recovered.
 // Record numbers count stored records only, so discarding does not leave a gap. A kept blank
@@ -42,12 +42,22 @@
 // Power: away from the laptop, power the board from USB (power bank). Serial output from the
 // button path is sent only when a computer has the port open.
 //
-// Model: model_params.h in this folder is a copy of sketches/juice_classifier/model_params.h
-// (copied 14 December 2026). src/export_device_model.py writes only the juice_classifier copy,
-// so copy it here again after any retraining. Do not edit it by hand.
+// Model (since 15 December 2026): the SNV decision tree for five juices (apple, blackcurrant,
+// cranberry, orange, pineapple), the best model of the grouped evaluation (leave one run out,
+// balanced accuracy 0.90 at seed 42; 0.79 to 0.92 over seeds 0 to 9 and 42). tree_params.h is
+// written by src/export_device_tree.py; do not edit it by hand. On the 10 model bands: absorbance,
+// SNV (minus the spectrum's mean, divided by its population standard deviation), StandardScaler,
+// then the node table. The screen shows the prediction and, on the next line, "2nd:" and the
+// runner-up: the juice of the leaf on the other side of the last split. Apple is shown alone
+// (Owen, 15 December 2026); with the current tree apple has no single-leaf alternative anyway.
+// No confidence is shown. model_params.h (the earlier linear SVM) is still in this folder but is
+// no longer included; the SVM version of this sketch is kept in
+// Claude outputs/2026-12-15-juice-device-logging-tree/juice-device-logging-before-tree.ino.txt.
 //
 // Status: written 14 December 2026; not yet compiled with the Arduino toolchain or run on the
 // board. Checked only for C++ syntax and with a host simulation of the flash log.
+// Flashed and run by Owen on 15 December 2026 (before the tree); the tree version is not yet
+// compiled or run on the board: checked against tree_test_vectors.csv in a host simulation.
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -57,7 +67,7 @@
 #include <string.h>
 #include <stddef.h>
 #include "mbed.h"   // mbed::FlashIAP (Arduino Mbed OS Nano Boards core)
-#include "model_params.h"
+#include "tree_params.h"   // SNV decision tree, from src/export_device_tree.py
 
 // ---- hardware ----
 const uint8_t BUTTON_PIN = 6;
@@ -416,103 +426,37 @@ void handleSerial() {
 }
 
 // ===========================================================================
-// Button path: features and classifier, as in juice_classifier.ino
+// Button path: SNV decision tree (tree_params.h)
 // ===========================================================================
-// Shape features: the same calculation as section 6 of the notebook, on the 10 model bands.
-void shapeFeatures(const float a[N_BANDS], float f[N_FEATURES]) {
-  float lo = a[0], hi = a[0];
-  for (uint8_t i = 1; i < N_BANDS; i++) {
-    if (a[i] < lo) lo = a[i];
-    if (a[i] > hi) hi = a[i];
-  }
-  float an[N_BANDS], sumAn = 0;
-  for (uint8_t i = 0; i < N_BANDS; i++) {
-    an[i] = (a[i] - lo) / (hi - lo);   // min-max normalised, 0 to 1
-    sumAn += an[i];
-  }
-
-  // Weighted centroid and width (weights are the normalised absorbances).
-  float centroid = 0;
-  for (uint8_t i = 0; i < N_BANDS; i++) centroid += BAND_WAVELENGTH_NM[i] * an[i];
-  centroid /= sumAn;
+// SNV of the 10 model bands (population standard deviation, as numpy's default), then the
+// StandardScaler of the training pipeline. Returns false if the spectrum is flat (SNV undefined).
+bool snvScaled(const float a[N_BANDS], float snv[N_BANDS], float z[N_BANDS]) {
+  float mean = 0;
+  for (uint8_t i = 0; i < N_BANDS; i++) mean += a[i];
+  mean /= N_BANDS;
   float var = 0;
   for (uint8_t i = 0; i < N_BANDS; i++) {
-    float d = BAND_WAVELENGTH_NM[i] - centroid;
-    var += an[i] * d * d;
+    float d = a[i] - mean;
+    var += d * d;
   }
-  float width = sqrtf(var / sumAn);
-
-  // Least-squares slope of normalised absorbance against wavelength, per 100 nm.
-  float meanX = 0, meanY = 0;
+  float sd = sqrtf(var / N_BANDS);
+  if (!(sd > 0)) return false;
   for (uint8_t i = 0; i < N_BANDS; i++) {
-    meanX += BAND_WAVELENGTH_NM[i];
-    meanY += an[i];
+    snv[i] = (a[i] - mean) / sd;
+    z[i] = (snv[i] - SCALER_MEAN[i]) / SCALER_SCALE[i];
   }
-  meanX /= N_BANDS;
-  meanY /= N_BANDS;
-  float sxy = 0, sxx = 0;
-  for (uint8_t i = 0; i < N_BANDS; i++) {
-    float dx = BAND_WAVELENGTH_NM[i] - meanX;
-    sxy += dx * (an[i] - meanY);
-    sxx += dx * dx;
-  }
-  float slope = (sxy / sxx) * 100.0f;
-
-  // Trapezoidal area under the normalised curve, divided by the wavelength span.
-  float area = 0;
-  for (uint8_t i = 0; i + 1 < N_BANDS; i++) {
-    area += (BAND_WAVELENGTH_NM[i + 1] - BAND_WAVELENGTH_NM[i]) * (an[i] + an[i + 1]) * 0.5f;
-  }
-  area /= (BAND_WAVELENGTH_NM[N_BANDS - 1] - BAND_WAVELENGTH_NM[0]);
-
-  // Spectral entropy in bits of the normalised spectrum as a probability distribution.
-  float ent = 0;
-  for (uint8_t i = 0; i < N_BANDS; i++) {
-    float p = an[i] / sumAn;
-    if (p > 0) ent -= p * (logf(p) / logf(2.0f));   // log base 2
-  }
-
-  f[0] = centroid;
-  f[1] = width;
-  f[2] = slope;
-  f[3] = area;
-  f[4] = ent;
+  return true;
 }
 
-// One-vs-one linear SVM. The label is the hard vote winner (ties go to the lower index), as
-// validated against scikit-learn. Confidence is softmax(soft votes / TEMPERATURE), where each
-// pair gives sigmoid(decision value) to the juice it favours and the rest to the other.
-uint8_t classify(const float f[N_FEATURES], float confidence[N_CLASSES]) {
-  float s[N_FEATURES];
-  for (uint8_t j = 0; j < N_FEATURES; j++) s[j] = (f[j] - SCALER_MEAN[j]) / SCALER_SCALE[j];
-
-  float soft[N_CLASSES] = {0};
-  uint8_t votes[N_CLASSES] = {0};
-  uint8_t k = 0;
-  for (uint8_t i = 0; i < N_CLASSES; i++) {
-    for (uint8_t j = i + 1; j < N_CLASSES; j++) {
-      float d = SVM_INTERCEPT[k];
-      for (uint8_t q = 0; q < N_FEATURES; q++) d += SVM_COEF[k][q] * s[q];
-      float p = 1.0f / (1.0f + expf(-d));
-      soft[i] += p;
-      soft[j] += 1.0f - p;
-      votes[d > 0 ? i : j]++;
-      k++;
-    }
+// Walks the node table from the root. Returns the predicted class and sets runnerUp
+// (NO_CLASS when there is none).
+uint8_t treePredict(const float z[N_BANDS], uint8_t &runnerUp) {
+  uint8_t n = 0;
+  for (uint8_t steps = 0; NODE_FEATURE[n] >= 0 && steps < N_NODES; steps++) {
+    n = (z[NODE_FEATURE[n]] <= NODE_THRESHOLD[n]) ? NODE_LEFT[n] : NODE_RIGHT[n];
   }
-
-  uint8_t best = 0;
-  for (uint8_t c = 1; c < N_CLASSES; c++) {
-    if (votes[c] > votes[best]) best = c;
-  }
-
-  float sum = 0;
-  for (uint8_t c = 0; c < N_CLASSES; c++) {
-    confidence[c] = expf((soft[c] - soft[best]) / TEMPERATURE);
-    sum += confidence[c];
-  }
-  for (uint8_t c = 0; c < N_CLASSES; c++) confidence[c] /= sum;
-  return best;
+  runnerUp = NODE_RUNNER_UP[n];
+  return NODE_CLASS[n];
 }
 
 // Takes N_READINGS measurements at the current setting, discards the first N_DISCARD (now 0),
@@ -702,7 +646,7 @@ void decide(bool keep) {
       current = SCREEN_BLANK;
     }
   } else {
-    current = SCREEN_RESULT;          // juice, confidence and what happened to the record
+    current = SCREEN_RESULT;          // juice, runner-up and what happened to the record
   }
   drawScreen();
 }
@@ -739,42 +683,42 @@ void doSample() {
     return;
   }
 
-  float absorbance[N_BANDS], features[N_FEATURES], confidence[N_CLASSES];
+  float absorbance[N_BANDS], snv[N_BANDS], z[N_BANDS];
   for (uint8_t b = 0; b < N_BANDS; b++) absorbance[b] = -log10f(net[b] / blankNet[b]);
   float aMin = absorbance[0], aMax = absorbance[0];
   for (uint8_t b = 1; b < N_BANDS; b++) {
     if (absorbance[b] < aMin) aMin = absorbance[b];
     if (absorbance[b] > aMax) aMax = absorbance[b];
   }
-  if (aMax == aMin) {   // flat spectrum: the shape is undefined, as in the training rule
+  if (aMax == aMin || !snvScaled(absorbance, snv, z)) {   // flat spectrum: SNV is undefined
     resultText = "Not valid";
     resultDetail = "flat spectrum";
     pendingRec.status = ST_FLAT;
     enterDecision();
     return;
   }
-  shapeFeatures(absorbance, features);
-  uint8_t label = classify(features, confidence);
+  uint8_t runnerUp;
+  uint8_t label = treePredict(z, runnerUp);
+  bool isApple = (strcmp(CLASS_NAMES[label], "apple") == 0);
+  bool showRunnerUp = !isApple && runnerUp < N_CLASSES;
 
   resultText = CLASS_NAMES[label];
-  resultDetail = "Confidence " + String((int)lroundf(confidence[label] * 100.0f)) + "%";
+  resultDetail = showRunnerUp ? String("2nd: ") + CLASS_NAMES[runnerUp] : String("");
   pendingRec.result = label;
   pendingOk = true;
 
-  // Serial output for checking against src/device_model/test_vectors.csv (same as juice_classifier),
-  // sent only when a computer has the port open. The keep or discard choice follows as "decision,...".
+  // Serial output for checking against src/device_model/tree_test_vectors.csv, sent only when a
+  // computer has the port open. The keep or discard choice follows as "decision,...".
   if (Serial) {
     Serial.print(F("result,")); Serial.println(CLASS_NAMES[label]);
-    for (uint8_t c = 0; c < N_CLASSES; c++) {
-      Serial.print(F("confidence,")); Serial.print(CLASS_NAMES[c]); Serial.print(',');
-      Serial.println(confidence[c], 6);
-    }
+    Serial.print(F("runner_up,")); Serial.println(showRunnerUp ? CLASS_NAMES[runnerUp] : "none");
     for (uint8_t b = 0; b < N_BANDS; b++) {
       Serial.print(BAND_NAMES[b]); Serial.print(',');
       Serial.println(absorbance[b], 6);
     }
-    for (uint8_t f = 0; f < N_FEATURES; f++) {
-      Serial.print(F("feature,")); Serial.println(features[f], 6);
+    for (uint8_t b = 0; b < N_BANDS; b++) {
+      Serial.print(F("snv,")); Serial.print(BAND_NAMES[b]); Serial.print(',');
+      Serial.println(snv[b], 6);
     }
   }
   enterDecision();
