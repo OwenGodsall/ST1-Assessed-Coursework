@@ -63,3 +63,14 @@ def heatmap_ticks(ax):
     """Remove the minor and the top and right ticks that the style adds, for image and category axes."""
     ax.minorticks_off()
     ax.tick_params(which="both", top=False, right=False)
+
+
+def three_two_axes(fig, hspace=0.55, wspace=0.38):
+    """Five panels, three on the top row and two centred below (Owen, 16 December 2026).
+
+    Built on a 2 x 6 grid: each panel spans two columns, and the bottom row starts one column in.
+    wspace is the gap between panels as a fraction of a panel's width, as in plt.subplots.
+    """
+    gs = fig.add_gridspec(2, 6, hspace=hspace, wspace=2 * wspace / (1 - wspace))
+    spans = [(0, 0), (0, 2), (0, 4), (1, 1), (1, 3)]
+    return [fig.add_subplot(gs[r, c:c + 2]) for r, c in spans]

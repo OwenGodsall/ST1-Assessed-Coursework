@@ -20,7 +20,7 @@ Decisions to settle before filling in:
 5. Repository host and timestamped release (for example GitHub + Zenodo DOI).
 -->
 
-[TODO: one photo of the finished device, front three-quarter view, cuvette and OLED visible]
+![The finished device with a cuvette in the holder and the lid removed](docs/images/2026-12-15-img6870-cuvette-in-holder-blank-screen.jpg)
 
 [TODO: one-paragraph summary: what it measures, how (12-band transmission through a 1 cm cuvette), what it outputs (juice type, concentration [and age]), total cost, build time.]
 
@@ -28,7 +28,7 @@ Decisions to settle before filling in:
 |---|---|
 | Status | [TODO: version tag, date] |
 | Report | [TODO: link to report PDF] |
-| Repository | [TODO: permanent, timestamped link] |
+| Repository | [github.com/OwenGodsall/ST1-Assessed-Coursework](https://github.com/OwenGodsall/ST1-Assessed-Coursework) [TODO: timestamped release] |
 | Licences | Hardware: [TODO]. Software: [TODO]. Documentation: [TODO]. See [Licence](#17-licence). |
 
 ---
@@ -95,7 +95,7 @@ data/                     measured data, CSV
   rig-tests/              light leak, LED warm-up, cuvette reinsertion and settling tests
   juice-sessions/         water blank at four integration times (used by the noise analysis and the test mock)
 docs/
-  images/                 assembly photos (11 December 2026)
+  images/                 assembly photos (11, 15 and 16 December 2026) and Bambu Studio screenshots
   figures/                explanatory figures written by software/plot_illustrative_*.py
 ```
 
@@ -119,9 +119,9 @@ Prices are in GBP including VAT. "Per device" is the cost of what one device use
 | 5 | LED | White, 10 mm, diffused, about 3.3 V forward voltage | 1 | The Pi Hut (equivalent) | Adafruit ADA846 (25 pack) | 7.70 | 0.31 | [CHECK: source of the LED used] | Project log: no part number recorded for the LED used. The SCAD design assumes 10 mm body, 11 mm flange, 14 mm long |
 | 6 | Resistor | 150 ohm, 0.25 W, through-hole | 1 | Makerspace stock | - | - | 0.02 (est.) | [CHECK] | LED current about 4 mA (project log) |
 | 7 | Jumper wires | Female/female, 150 mm, 28 AWG, 40 pack | about 15 | The Pi Hut (equivalent) | Premium F/F 40 x 6 in | 3.40 | 1.27 | [CHECK] | Cut and spliced to make the harness; one socket end on each Nano, sensor and OLED pin |
-| 8 | Filament | PLA, 1.75 mm (Bambu Lab PLA Basic); black for the optical body, white panel used on the built device | at most 190 g | 3DJake (equivalent) | Bambu Lab PLA Basic refill, 1 kg | 22.00 | 4.18 (upper bound) | [CHECK] | 190 g is the solid volume of the seven parts x 1.24 g/cm3; the slicer weight will be lower. Replace with the Bambu Studio estimate |
-| 9 | Screws, caps | M3 x 10, socket cap | 8 | Makerspace stock | - | - | 0.40 (est.) | [CHECK] | LED and sensor caps (print notes v10/v11) |
-| 10 | Screws, panel and under-plate | M3 x 12, pan or socket cap | 6 | Makerspace stock | - | - | 0.30 (est.) | [CHECK] | 4 panel to box, 2 under-plate through panel (print notes v15) |
+| 8 | Filament | PLA, 1.75 mm (Bambu Lab PLA Basic); black for the optical body, white panel used on the built device | 84 g | 3DJake (equivalent) | Bambu Lab PLA Basic refill, 1 kg | 22.00 | 1.85 | [CHECK] | Bambu Studio estimate for one plate of the box, LED cap, sensor cap, lid, panel and under-plate (84.11 g, Bambu Lab A1, 16 December 2026) |
+| 9 | Screws, caps and panel | M3 x 10, socket cap | 12 | Makerspace stock | - | - | 0.60 (est.) | [CHECK] | 4 per cap on the LED and sensor caps (print notes v10/v11); 4 panel to box (Owen, 16 December 2026) |
+| 10 | Screws, under-plate | M3 x 12, pan or socket cap | 2 | Makerspace stock | - | - | 0.10 (est.) | [CHECK] | Under-plate through the panel, with nuts (print notes v15) |
 | 11 | Nuts | M3 hex | 2 | Makerspace stock | - | - | 0.10 (est.) | [CHECK] | Under-plate screws |
 | 12 | Consumables | Solder, heat-shrink tubing, 1 mm foam pad behind the sensor | - | Makerspace stock | - | - | 0.50 (est.) | [CHECK] | Foam pad seen in photo img6851 |
 | 13 | USB cable | USB-A to micro-B, data-capable | 1 | Own | - | - | - | No | A charge-only cable powers the board but gives no serial port |
@@ -130,8 +130,8 @@ Prices are in GBP including VAT. "Per device" is the cost of what one device use
 
 | Total | £ |
 |---|---|
-| One device, components only, excluding the Nano | 30.17 |
-| One device including the Nano | 70.67 |
+| One device, components only, excluding the Nano | 27.84 |
+| One device including the Nano | 68.34 |
 | Charged to the £75 budget so far (PO, ex VAT, including delivery) | 8.90 [CHECK: add any other orders or stores charges] |
 
 [TODO: confirm rows 2, 5 to 12 and 14; add any stores charges; decide whether to quote prices ex or inc VAT throughout (the PO uses ex VAT).]
@@ -140,10 +140,12 @@ Prices are in GBP including VAT. "Per device" is the cost of what one device use
 
 <!-- Brief requires a list of tools. -->
 
-- 3D printer: [TODO: model used, minimum bed size, nozzle]
-- Slicer: [TODO: name and version]
+- 3D printer: Bambu Lab A1, 0.4 mm nozzle, textured PEI plate. [TODO: minimum bed size]
+- Slicer: Bambu Studio, free from [bambulab.com/en-gb/download/studio](https://bambulab.com/en-gb/download/studio). [TODO: version]
 - Soldering iron and solder: [TODO]
-- Screwdrivers: [TODO: sizes]
+- 2.5 mm hex key (Allen key) for the M3 socket cap screws
+- Breadboard and jumper wires, to test each component before it goes in the box
+- Double-sided sticky tape, to hold the foam pad on the back of the sensor
 - Wire strippers, side cutters, multimeter
 - For sample preparation: [TODO: pipettes or measuring cylinders and their resolution, beakers, distilled water, scales if used]
 - Computer: [TODO: OS tested on; USB port]
@@ -164,7 +166,16 @@ Merge the print notes from hardware/stl/body-v13 and panel-v15 into this table. 
 | 6 | lid | cuvette well cover | | | | |
 | 7 | shim | [TODO: purpose] | | | | |
 
-- Print settings: [TODO: material, layer height, walls, infill, temperature]
+- Print settings: Bambu Lab PLA Basic, Bambu Studio default process preset "0.20mm Standard" (0.2 mm layers, 2 wall loops, 15 % sparse infill), no supports. All parts fit on one plate: about 84 g and 2 h 37 min on the A1. The slicer warns that `01-box.stl` has floating regions; ignore it, the print does not fail. [TODO: temperature]
+- Slicing in Bambu Studio:
+
+| | |
+|---|---|
+| ![File, Import](docs/images/2026-12-16-bambu-studio-01-import.png) | ![Parts arranged on the plate](docs/images/2026-12-16-bambu-studio-02-parts-arranged.png) |
+| 1. File, Import, Import 3MF/STL/STEP/SVG/OBJ/AMF (Ctrl+I); select all the .stl files. | 2. Arrange the parts on one plate. |
+| ![Printer set to the A1](docs/images/2026-12-16-bambu-studio-03-printer-a1.png) | ![Sliced preview](docs/images/2026-12-16-bambu-studio-04-sliced-preview.png) |
+| 3. Select your printer and PLA Basic; leave supports off. | 4. Slice plate: about 84 g, 2 h 37 min. Ignore the floating-regions warning. |
+
 - Editing the design: [TODO: OpenSCAD version; list the key parameters (tolerance, beam height, board dimensions) and what each controls]
 - Post-processing: [TODO: support removal, any drilling, light sealing of seams and cable exits]
 - [TODO: dimensioned drawing or annotated render of the assembly]
@@ -200,19 +211,45 @@ Source: `hardware/wiring/juice-spectrometer-wiring-diagram.svg` (editable). Pins
 
 ## 7. Assembly
 
-<!-- Step-by-step with a photo per step. docs/images/2026-12-11-img6850 to img6865
-(copied from the project log on 15 December) cover most steps; rename and reorder them. -->
+The same steps, with the same photos, are in the report's Documentation chapter.
 
-1. Print and check the fit coupon. [TODO]
-2. Print the remaining parts. [TODO]
-3. Solder headers to the AS7343 and the Nano. [TODO: photo]
-4. Solder the LED and resistor; fit the LED in the side wall / LED cap. [TODO: photo 6855, 6857]
-5. Fit the AS7343 in the sensor cap, aligned to the aperture. [TODO: photo 6850 to 6852; how to check alignment]
-6. Fit the OLED and button into the panel; clamp with the under-plate (2 x M3 x 12 with nuts). [TODO: photo 6858 to 6862]
-7. Wire everything to the Nano per section 6. [TODO: photo 6854, 6861]
-8. Screw the panel to the box (4 x M3 x 12). [TODO]
-9. Seal light leaks. [TODO: where, with what]
-10. Functional check: power up, confirm OLED shows [TODO], confirm I2C scan finds both devices. [TODO]
+1. **Slice the parts.** Load the .stl files from `hardware/stl/body-v13/` and `hardware/stl/panel-v15/` into your slicer (Bambu Studio is used here; see section 5 for the settings and screenshots).
+
+2. **Print the enclosure.** Ignore the floating-regions warning for `01-box.stl`.
+
+   <img src="docs/images/2026-12-11-img6850-enclosure-with-as7343-sensor-and-lid-plate.jpg" width="300" alt="Printed body with the sensor in its port and the sensor cap beside it">
+
+3. **Test the electronics, then fit the sensor.** Before wiring components to the Arduino for the casing, test each one on a breadboard to make sure it works. Stick a piece of foam to the back of the AS7343 with double-sided tape, so the support rods of the sensor cap hold it snug against the window.
+
+   <img src="docs/images/2026-12-11-img6852-enclosure-angled-with-sensor-board.jpg" width="300" alt="AS7343 in the sensor port with foam on its back"> <img src="docs/images/2026-12-11-img6853-enclosure-with-lid-plate-fitted.jpg" width="300" alt="Sensor cap screwed on">
+
+4. **Wire the device** as in section 6. The OLED, the AS7343 and all connections at the Arduino were made with female-female Dupont cables, so they can be changed easily; the LED (with its 150 ohm resistor) and the button were soldered. Which you solder is up to you, but make sure the cables pass through the holes in the enclosure and are connected correctly before doing anything permanent.
+
+   <img src="docs/images/2026-12-11-img6855-led-and-resistor-soldered.jpg" width="230" alt="LED and resistor soldered"> <img src="docs/images/2026-12-11-img6857-led-fitted-in-side-wall.jpg" width="230" alt="LED in the side wall"> <img src="docs/images/2026-12-11-img6851-enclosure-front-with-sensor-wiring.jpg" width="230" alt="Sensor wires routed into the electronics bay">
+
+   <img src="docs/images/2026-12-11-img6854-enclosure-open-back-wiring.jpg" width="230" alt="Wiring in the open electronics bay"> <img src="docs/images/2026-12-11-img6861-nano-and-panel-wiring.jpg" width="230" alt="Arduino connected to the sensor, LED and panel">
+
+5. **Assemble the panel.** Thread the two M3 x 12 screws through the panel and the under-plate and secure each with a nut, clamping the OLED and button in place.
+
+   <img src="docs/images/2026-12-16-img6877-panel-front-oled-and-button-unpowered.jpg" width="230" alt="Panel front with OLED and button"> <img src="docs/images/2026-12-16-img6875-panel-underside-oled-connector-fitted.jpg" width="230" alt="Panel underside with the OLED header connected"> <img src="docs/images/2026-12-11-img6860-control-panel-side-with-standoffs.jpg" width="230" alt="Panel side view">
+
+6. **Check it works.** Confirm that the sketch runs on the Arduino and that a measurement works as in section 11. On power-up the OLED shows the BLANK screen.
+
+   <img src="docs/images/2026-12-15-img6869-assembled-device-lid-on-blank-screen.jpg" width="300" alt="BLANK screen on power-up"> <img src="docs/images/2026-12-15-img6874-oled-sample-1-of-6.jpg" width="300" alt="Sample measurement in progress">
+
+7. **Pack the electronics and close the panel.** The Arduino holder does not fix the board in place, so plug the micro-USB cable into the Arduino *before* packing it in, and leave it connected at that end. Then screw the panel to the enclosure with 4 x M3 x 10 screws, using a 2.5 mm hex key. The enclosure is plastic: do not overtighten.
+
+   <img src="docs/images/2026-12-11-img6863-nano-33-ble-sense-with-usb.jpg" width="300" alt="Arduino on USB before packing"> <img src="docs/images/2026-12-11-img6864-assembled-sensor-port-and-usb.jpg" width="300" alt="Electronics packed, panel ready to lower on">
+
+8. **Fit the sensor and LED caps.** Seat each component fully in its cavity, align the cap with the screw holes, and screw it on as for the panel.
+
+   <img src="docs/images/2026-12-11-img6865-assembled-led-side.jpg" width="300" alt="LED side with the cap fitted">
+
+9. **Done.** The assembly is complete.
+
+   <img src="docs/images/2026-12-15-img6870-cuvette-in-holder-blank-screen.jpg" width="300" alt="Finished device with a cuvette in the holder">
+
+[TODO: light sealing of seams and cable exits, if needed; I2C scan as part of the functional check.]
 
 ## 8. Firmware
 
@@ -264,6 +301,14 @@ Source: `hardware/wiring/juice-spectrometer-wiring-diagram.svg` (editable). Pins
 ## 11. Data collection protocol
 
 <!-- Enough for someone to regenerate a comparable training set. -->
+
+Sample measurement procedure:
+
+1. Connect the device to the computer and run `python software/concentration_logger.py`, then follow the instructions in the terminal.
+2. Fill the cuvette with water as the blank and place it in the holder.
+3. Press Enter and wait while the device measures: 5 cycles of dark and lit sensor readings.
+4. The dark counts are subtracted from the lit counts and averaged over the 5 readings, with the sample standard deviation. The mean counts and standard deviation for each channel are written to the session CSV, and any band below 50 counts is flagged as weak.
+5. The terminal then asks for the juice name and concentration. Repeat steps 3 and 4 for the sample; the results are logged to the CSV with the sample name and concentration. Samples with pulp were mixed with a pipette before measurement.
 
 - Juices: [TODO: products, brands, where bought, storage, opened dates]
 - Sample preparation: [TODO: dilution method, volumes, concentration steps, pulp handling, mixing before filling]

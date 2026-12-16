@@ -3,7 +3,8 @@
 One PDF per juice: rows are batches 1 to 3, columns are concentrations; device absorbance per band
 (points, +/- 1 SD of the five readings) over the reference scan (line, 400 to 800 nm). Every panel of
 every juice uses the same absorbance scale, 0 to the largest absorbance in any device reading or
-reference scan (reference capped at 3.0, its upper limit). NIR_855 is outside the reference range
+reference scan (reference capped at 3.0, its upper limit), except juices in Y_TOP (apple: 0 to 1, since
+16 December 2026; values above the top are clipped and counted). NIR_855 is outside the reference range
 and is not plotted. Data loading is shared with compare_reference_spectra.py.
 
 Writes ST1-Principles-of-Sensing-Report/figures/appendix/fig-b-device-vs-reference-<juice>.pdf.
@@ -25,6 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "ST1-Principles-of-Sensing-Report" / "figures" / "appendix"
 WIDTH_IN = 6.0
 DEVICE_COLOUR, REF_COLOUR = "#C0392B", "#333333"
+# Per-juice absorbance axis top, overriding the common scale (Owen, 16 December 2026: apple 0 to 1).
+Y_TOP = {"apple": 1.0}
 
 
 def main():
@@ -76,7 +79,7 @@ def main():
                                 elinewidth=0.6, capsize=1, label="device")
                     if np.nanmax(ab[m]) >= SATURATION_ABS - 1e-9:
                         ax.text(0.97, 0.97, "ref. at limit", ha="right", va="top", transform=ax.transAxes, fontsize=5.5, color="0.35")
-                ax.set_ylim(0, y_max * 1.03)
+                ax.set_ylim(0, Y_TOP.get(juice, y_max * 1.03))
                 ax.set_xlim(lo, hi)
                 ax.set_xticks([500, 700])
                 if r == 0:
@@ -85,6 +88,12 @@ def main():
                     ax.set_ylabel(f"Batch {batch[-1]}\nabsorbance", fontsize=7)
                 if r == 2:
                     ax.set_xlabel("nm", fontsize=6.5, labelpad=1)
+        if juice in Y_TOP:
+            clipped_dev = sum(1 for k, bands in device.items() if k[0] == juice for b in bands
+                              if lo <= b["wavelength_nm"] <= hi and b["absorbance"] > Y_TOP[juice])
+            clipped_ref = sum(1 for k in device if k[0] == juice and k in reference
+                              and np.nanmax(reference[k][1][(reference[k][0] >= lo) & (reference[k][0] <= hi)]) > Y_TOP[juice])
+            print(f"{juice}: axis 0 to {Y_TOP[juice]}; device band values above it: {clipped_dev}; reference scans reaching above it: {clipped_ref}")
         handles, labels = next((a.get_legend_handles_labels() for a in axes.flat if a.get_legend_handles_labels()[0]), ([], []))
         fig.legend(handles, labels, loc="lower center", ncol=2, frameon=False, fontsize=7, bbox_to_anchor=(0.5, -0.04))
         fig.savefig(outs[juice], bbox_inches="tight", pad_inches=0.02)

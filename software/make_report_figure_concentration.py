@@ -4,7 +4,7 @@ Reads data/concentration-series/juice-analysis-set-20261212.csv. Band sets follo
 software/juice_concentration_regression.ipynb (section 3): all 12 bands for apple, blackcurrant and
 cranberry; the 10 bands without F1_405 and F2_425 for orange and pineapple. A sample's mean absorbance
 is the mean over its juice's bands; samples with a weak-flagged (missing) band are left out, as in the
-notebook. Each panel shows the three batches (marker shape) and one least-squares line with its R^2.
+notebook. Each panel shows the three batches (marker shape) and one least-squares line; R^2 is printed, not drawn (16 December 2026).
 
 --source device (default) writes ST1-Principles-of-Sensing-Report/figures/final/fig-4-10-mean-absorbance-concentration.pdf.
 --source reference: the same samples, measured on the teaching-lab reference spectrophotometer, read at the
@@ -20,7 +20,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from report_style import bold, heatmap_ticks, italic, use_report_style  # noqa: F401
+from report_style import bold, heatmap_ticks, italic, three_two_axes, use_report_style  # noqa: F401
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -95,8 +95,9 @@ def main():
     if args.source == "reference":
         df = reference_mean_absorbance(df)
     use_report_style({'font.size': 9, 'axes.labelsize': 9, 'axes.titlesize': 9, 'axes.titlelocation': 'left', 'xtick.labelsize': 7.5, 'ytick.labelsize': 7.5, 'legend.fontsize': 8})
-    fig, axs = plt.subplots(2, 3, figsize=(6.0, 3.9), gridspec_kw={"hspace": 0.55, "wspace": 0.38})
-    for ax, juice in zip(axs.flat, JUICES):
+    fig = plt.figure(figsize=(6.0, 3.9))
+    axs = three_two_axes(fig, hspace=0.55, wspace=0.38)  # three panels on top, two centred below
+    for ax, juice in zip(axs, JUICES):
         dj = df[df["juice"] == juice]
         sat = dj[dj["saturated"]]
         if len(sat):
@@ -111,20 +112,12 @@ def main():
         k, c0, r2 = line.slope, line.intercept, line.rvalue ** 2
         xx = np.array([0, x.max()])
         ax.plot(xx, k * xx + c0, color="black", lw=0.9, zorder=0)
-        ax.text(0.04, 0.96, f"$R^2$ = {r2:.3f}", transform=ax.transAxes, ha="left", va="top", fontsize=7.5)
-        ax.set_title(f"{juice.capitalize()} ({int(dj['n_bands'].iloc[0])} bands)")
+        ax.set_title(juice.capitalize())
         ax.set_xlim(0, None); ax.set_ylim(0, None)
         ax.set_xlabel(r"Concentration (\% juice)")
         ax.set_ylabel("Mean absorbance")
         print(f"{args.source} {juice}: {len(dj)} samples in fit, {len(sat)} at the reference limit, {dropped[juice]} left out (weak device band); slope {k:.5f} per %, intercept {c0:.4f}, R2 {r2:.3f}")
-    leg = axs.flat[5]
-    leg.axis("off")
-    for b in BATCHES:
-        leg.plot([], [], MARKERS[b], ms=5, mfc="0.3" if b == "batch 1" else "none", mec="0.3", mew=1.0, ls="none", label=b.capitalize())
-    leg.plot([], [], color="black", lw=0.9, label="Least-squares fit")
-    if df["saturated"].any():
-        leg.plot([], [], "x", ms=5, color="0.55", mew=1.0, ls="none", label="Reference at its limit\n(not fitted)")
-    leg.legend(loc="center", frameon=False)
+    # no legend: Owen describes markers and lines in the caption (16 December 2026)
     fig.savefig(out, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
     print("wrote", out)

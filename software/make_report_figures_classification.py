@@ -13,8 +13,16 @@ Reads data/concentration-series/juice-analysis-set-20261212.csv and writes
       true class (other runs) and of the class it was given
   figures/reference/confusion-matrices-all-models-snv.pdf, -shape.pdf
       leave-one-run-out confusion matrices for every model and both tasks (for reference)
-  sections/classifier-results-table.tex   combined LaTeX table, both feature sets
-  tables/classifier-balanced-accuracy.csv same numbers, unrounded, with n tested
+  sections/classifier-results-table.tex   LaTeX table: decision tree, random forest and the uniform random
+      baseline, both feature sets, leave one run out; mean balanced accuracy over seeds 0 to 9 and 42,
+      with the range over those seeds
+  tables/classifier-balanced-accuracy.csv the per-seed balanced accuracies behind the table, with n tested
+
+Changed 16 December 2026 (Owen): the table drops the linear SVM and reports the mean and range over 11
+seeds instead of seed 42 alone (the figures still use seed 42). Later the same day Owen tried removing batch 0 with a depth-4 tree, then went back (16 December,
+09:27): batch 0 is included, leave one run out uses all 19 runs, the tree is depth 3 again, and the table
+has one day-transfer column, train on 9 December (batches 1 to 3), test on 4 to 8 December (batch 0, no
+cranberry). The 4 to 8 -> 9 December direction is not reported.
 
 Same data, features, models (logistic regression removed, 15 December) and evaluations as software/juice_pipeline_grouped_evaluation.ipynb
 (12 December 2026): the 121 spectra with in_reduced_set True, 10 bands (F1_405 and F2_425 dropped),
@@ -81,7 +89,10 @@ MODELS = {
 }
 REAL_MODELS = [m for m in MODELS if not m.startswith("Uniform")]
 CM_MODEL = "Decision tree"
-SCHEMES = ["leave one run out", "train 4-8 Dec, test 9 Dec", "train 9 Dec, test 4-8 Dec"]
+SCHEMES = ["leave one run out", "train 9 Dec, test 4-8 Dec"]  # 16 December 2026 (Owen): one transfer direction only
+TABLE_MODELS = ["Decision tree", "Random forest"]  # linear SVM removed from the table 16 December 2026 (Owen)
+BASELINE = "Uniform random (baseline)"
+SEEDS = list(range(10)) + [42]  # the table reports the mean and range over these
 TASKS = {"juice": JUICES, "colour": COLOURS}
 WIDTH_IN = 6.0  # report text width is about 6.05 in
 
@@ -122,6 +133,16 @@ def feature_steps(fs):
 
 
 # ---------------------------------------------------------------- evaluation
+def make_splits(meta, y, scheme):
+    """Leave one run out over all 19 runs, or train on 9 December and test on 4 to 8 December
+    (classes seen in training only)."""
+    if scheme == SCHEMES[0]:
+        return list(LeaveOneGroupOut().split(y, y, meta["run"]))
+    tr = np.where(meta["period"] == "9 Dec")[0]
+    te = np.where(meta["period"] == "4-8 Dec")[0]
+    return [(tr, te[np.isin(y[te], y[tr])])]
+
+
 def evaluate(data, meta):
     rows, preds = [], {}
     for fs in FEATURE_SETS:
@@ -129,13 +150,7 @@ def evaluate(data, meta):
         for task in TASKS:
             y = meta[task].to_numpy()
             for scheme in SCHEMES:
-                if scheme == SCHEMES[0]:
-                    splits = list(LeaveOneGroupOut().split(X, y, meta["run"]))
-                else:
-                    src, dst = ("4-8 Dec", "9 Dec") if scheme == SCHEMES[1] else ("9 Dec", "4-8 Dec")
-                    tr = np.where(meta["period"] == src)[0]
-                    te = np.where(meta["period"] == dst)[0]
-                    splits = [(tr, te[np.isin(y[te], y[tr])])]  # only classes seen in training
+                splits = make_splits(meta, y, scheme)
                 for name, model in MODELS.items():
                     pred = np.full(len(y), None, dtype=object)
                     for tr, te in splits:
@@ -148,6 +163,30 @@ def evaluate(data, meta):
                                  "n_tested": int(mask.sum()), "balanced_accuracy": ba})
                     preds[(fs, task, scheme, name)] = pred
     return pd.DataFrame(rows), preds
+
+
+def seed_spread(data, meta):
+    """Leave-one-run-out balanced accuracy for each table model, feature set, task and seed in SEEDS."""
+    rows = []
+    for fs in FEATURE_SETS:
+        X = data[fs]
+        for task in TASKS:
+            y = meta[task].to_numpy()
+            for scheme in SCHEMES:
+                splits = make_splits(meta, y, scheme)
+                for name in TABLE_MODELS + [BASELINE]:
+                    for seed in SEEDS:
+                        model = clone(MODELS[name]).set_params(random_state=seed)
+                        pred = np.full(len(y), None, dtype=object)
+                        for tr, te in splits:
+                            pred[te] = make_pipeline(*feature_steps(fs), clone(model)).fit(X[tr], y[tr]).predict(X[te])
+                        mask = pred != None  # noqa: E711
+                        with warnings.catch_warnings():
+                            warnings.simplefilter("ignore")  # a model may predict cranberry, absent from batch 0
+                            ba = balanced_accuracy_score(y[mask], pred[mask].astype(str))
+                        rows.append({"features": fs, "task": task, "scheme": scheme, "model": name, "seed": seed,
+                                     "n_tested": int(mask.sum()), "balanced_accuracy": ba})
+    return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------- figures
@@ -274,12 +313,12 @@ def figure_misclassified(A, wl, meta, preds, path):
     for task in TASKS:
         y = meta[task].to_numpy()
         p = preds[("snv", task, SCHEMES[0], CM_MODEL)].astype(str)
-        wrong = meta[p != y]
-        for run, w in wrong.groupby("run", sort=False):
-            given = p[w.index]
-            if len(set(given)) != 1:
-                raise ValueError(f"run {run} given more than one class; extend the figure")
-            panels.append((task, run, w.index.to_numpy(), given[0]))
+        wrong = meta[p != y].assign(given=p[p != y])
+        for (run, given), w in wrong.groupby(["run", "given"], sort=False):
+            panels.append((task, run, w.index.to_numpy(), given))
+    if not panels:
+        print("misclassified figure: the SNV decision tree makes no errors; figure not written")
+        return
     fig, axs = plt.subplots(1, len(panels), figsize=(WIDTH_IN, 2.6), sharey=True, gridspec_kw={"wspace": 0.1})
     axs = np.atleast_1d(axs)
     for ax, (task, run, idx, given) in zip(axs, panels):
@@ -315,33 +354,41 @@ def figure_misclassified(A, wl, meta, preds, path):
 STACK = "\\begin{{tabular}}[b]{{@{{}}c@{{}}}}{}\\\\{}\\end{{tabular}}"  # two-line header cell
 
 
-def latex_table(res):
-    t = res.pivot_table(index=["features", "model"], columns=["task", "scheme"], values="balanced_accuracy")
-    cols = [(task, s) for task in TASKS for s in SCHEMES]
-    head = [STACK.format("Leave", "run out"), STACK.format("4--8 Dec", "$\\rightarrow$ 9 Dec"),
-            STACK.format("9 Dec", "$\\rightarrow$ 4--8 Dec")]
+def latex_table(seeds):
+    """Mean (min--max) balanced accuracy over SEEDS, for both schemes."""
+    g = seeds.groupby(["features", "model", "task", "scheme"])["balanced_accuracy"]
+    stats = pd.DataFrame({"mean": g.mean(), "min": g.min(), "max": g.max()})
+
+    def cell(fs, model, task, scheme):
+        r = stats.loc[(fs, model, task, scheme)]
+        return f"{r['mean']:.2f} ({r['min']:.2f}--{r['max']:.2f})"
+
+    def row(label, fs, model):
+        return f"    {label} & " + " & ".join(cell(fs, model, t, sc) for t in TASKS for sc in SCHEMES) + " \\\\"
+
+    head = [STACK.format("Leave", "run out"), STACK.format("9 Dec", "$\\rightarrow$ 4--8 Dec")]
     lines = [
         "% Generated by software/make_report_figures_classification.py from juice-analysis-set-20261212.csv. Do not edit by hand.",
-        "% Needs booktabs (loaded in the preamble).",
+        "% Needs booktabs (loaded in the preamble). Mean balanced accuracy over seeds "
+        + ", ".join(str(s) for s in SEEDS) + "; range over those seeds in brackets.",
+        "% Leave run out: all 19 runs (121 spectra). 9 Dec -> 4--8 Dec: trained on batches 1 to 3, tested on batch 0 (no cranberry).",
         "\\begin{table}[htbp]",
         "  \\centering",
         "  \\small",
         "  \\caption{}",  # caption left for Owen to write (15 December 2026)
         "  \\label{tab:classifier}",
-        "  \\begin{tabular}{@{}lcccccc@{}}",
+        "  \\begin{tabular}{@{}lcccc@{}}",
         "    \\toprule",
-        "    & \\multicolumn{3}{c}{Five juices} & \\multicolumn{3}{c}{Three colour classes} \\\\",
-        "    \\cmidrule(lr){2-4} \\cmidrule(l){5-7}",
+        "    & \\multicolumn{2}{c}{Five juices} & \\multicolumn{2}{c}{Three colour classes} \\\\",
+        "    \\cmidrule(lr){2-3} \\cmidrule(l){4-5}",
         "    Model & " + " & ".join(2 * head) + " \\\\",
         "    \\midrule",
+        row("Random baseline", "shape", BASELINE),
     ]
-    base = t.loc[("shape", "Uniform random (baseline)")]
-    lines.append("    Random baseline & " + " & ".join(f"{base[c]:.2f}" for c in cols) + " \\\\")
     for fs in FEATURE_SETS:
-        lines += ["    \\addlinespace", f"    \\multicolumn{{7}}{{@{{}}l}}{{\\emph{{{FS_LABEL[fs]}}}}} \\\\"]
-        for model in REAL_MODELS:
-            r = t.loc[(fs, model)]
-            lines.append(f"    \\quad {model} & " + " & ".join(f"{r[c]:.2f}" for c in cols) + " \\\\")
+        lines += ["    \\addlinespace", f"    \\multicolumn{{5}}{{@{{}}l}}{{\\emph{{{FS_LABEL[fs]}}}}} \\\\"]
+        for model in TABLE_MODELS:
+            lines.append(row(f"\\quad {model}", fs, model))
     lines += ["    \\bottomrule", "  \\end{tabular}", "\\end{table}", ""]
     return "\n".join(lines)
 
@@ -367,9 +414,13 @@ def main():
     figure_snv(data["snv"], wl, meta, outs["snv_spectra"])
     figure_shape(data["shape"], meta, outs["shape_features"])
     figure_misclassified(data["snv"], wl, meta, preds, outs["misclassified"])
-    res.to_csv(outs["csv"], index=False)
-    outs["tex"].write_text(latex_table(res), encoding="utf-8")
-    print(res.pivot_table(index=["features", "model"], columns=["task", "scheme"], values="balanced_accuracy").round(2).to_string())
+    seeds = seed_spread(data, meta)
+    s42 = seeds[seeds["seed"] == SEED].set_index(["features", "task", "scheme", "model"])["balanced_accuracy"]
+    r42 = res.set_index(["features", "task", "scheme", "model"])["balanced_accuracy"].reindex(s42.index)
+    assert np.allclose(s42, r42), "seed 42 in the seed loop does not match the main evaluation"
+    seeds.to_csv(outs["csv"], index=False)
+    outs["tex"].write_text(latex_table(seeds), encoding="utf-8")
+    print(seeds.groupby(["task", "scheme", "features", "model"])["balanced_accuracy"].agg(["mean", "min", "max"]).round(2).to_string())
     for p in outs.values():
         print("wrote", p)
 
