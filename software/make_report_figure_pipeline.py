@@ -124,7 +124,7 @@ def draw_simple(out):
     for yy in (ty_top, ty_bot):
         arrow(ax, (4.8, yy), (5.12, yy))
         tree_icon(ax, 5.45, yy - 0.1)
-    ax.text(5.45, 0.12, "Linear SVM, decision tree,\nrandom forest; leave one\nrun out, balanced accuracy",
+    ax.text(5.45, 0.12, "Decision tree or random\nforest; leave one run out,\nbalanced accuracy",
             ha="center", va="bottom", fontsize=7, color=EDGE, linespacing=1.15)
     fig.savefig(out, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
@@ -171,33 +171,33 @@ def draw_flow(out):
     ymid, ytop, ybot = (H - bh) / 2, H - bh - 0.02, 0.02
     # 1 device reading (input) and 2 absorbance spectrum
     fbox(ax, xs[0], ymid + 0.2, bw, bh - 0.4, "io", "Device reading", "dark and lit reads,\nwater blank, sample")
-    fbox(ax, xs[1], ymid, bw, bh, "proc", "Absorbance\nspectrum", "10 or 12 bands")
+    fbox(ax, xs[1], ymid, bw, bh, "proc", "Absorbance\nspectrum", "dark-subtracted,\nmean of 5 reads")
     m = mini_axes(fig, W, H, xs[1] + 0.2, ymid + 0.28, bw - 0.3, 0.46)
     m.plot(wl, a, color=BLUE_E, lw=0.7); m.plot(wl, a, "o", ms=1.8, color=TEXT)
     m.set_xticks([]); m.set_yticks([])
     m.set_xlabel("$\\lambda$", fontsize=6, labelpad=0); m.set_ylabel("$A$", fontsize=6, labelpad=0)
     # classification branch (top)
-    fbox(ax, xs[2], ytop, bw, bh, "proc", "Features", "SNV or shape\n(removes concentration)")
-    m = mini_axes(fig, W, H, xs[2] + 0.2, ytop + 0.36, bw - 0.3, 0.4)
+    fbox(ax, xs[2], ytop, bw, bh, "proc", "Features", "drop F1, F2 and samples\nwith a band $<$ 50 counts;\nSNV or shape (5)")
+    m = mini_axes(fig, W, H, xs[2] + 0.2, ytop + 0.46, bw - 0.3, 0.32)
     m.plot(wl, s_vec, color=BLUE_E, lw=0.7); m.plot(wl, s_vec, "o", ms=1.8, color=TEXT)
     m.axhline(0, color="#9A9A9A", lw=0.5); m.set_xticks([]); m.set_yticks([])
     m.set_xlabel("$\\lambda$", fontsize=6, labelpad=0); m.set_ylabel("SNV", fontsize=6, labelpad=0)
-    fbox(ax, xs[3], ytop, bw, bh, "proc", "Classifier", "SVM, decision tree,\nrandom forest")
+    fbox(ax, xs[3], ytop, bw, bh, "proc", "Classifier", "decision tree or\nrandom forest")
     tree_icon(ax, xs[3] + bw / 2 + 0.06, ytop + 0.5, s=0.13)
-    fbox(ax, xs[4], ytop + 0.2, bw, bh - 0.4, "io", "Juice (5) or\ncolour class (3)", "leave one run out;\nbalanced accuracy")
+    fbox(ax, xs[4], ytop, bw, bh, "io", "Juice (5) or\ncolour class (3)", "leave one run out,\nand 9 $\\rightarrow$ 4--8 Dec;\nbalanced accuracy,\nmean of 11 seeds")
     # concentration branch (bottom)
-    fbox(ax, xs[2], ybot, bw, bh, "proc", "Absorbance kept", "not normalised;\none juice")
-    m = mini_axes(fig, W, H, xs[2] + 0.22, ybot + 0.42, bw - 0.32, 0.36)
+    fbox(ax, xs[2], ybot, bw, bh, "proc", "Mean absorbance", "over 12 bands (10 for\norange, pineapple);\none juice")
+    m = mini_axes(fig, W, H, xs[2] + 0.22, ybot + 0.48, bw - 0.32, 0.3)
     m.plot(cc, ma, "o", ms=1.6, color=TEXT)
     k, b0 = np.polyfit(cc, ma, 1); xx = np.array([0, cc.max()])
     m.plot(xx, k * xx + b0, color=BLUE_E, lw=0.8)
     m.set_xticks([]); m.set_yticks([])
     m.set_xlabel("concentration", fontsize=5.5, labelpad=0); m.set_ylabel("mean $A$", fontsize=5.5, labelpad=0)
-    fbox(ax, xs[3], ybot, bw, bh, "proc", "Regression\nper juice", "linear or ridge")
+    fbox(ax, xs[3], ybot, bw, bh, "proc", "Regression\nper juice", "linear fit of $A$ on\nconcentration, inverted")
     m = mini_axes(fig, W, H, xs[3] + 0.3, ybot + 0.3, bw - 0.55, 0.36)
     m.plot([0, 1], [0, 1], color=BLUE_E, lw=1.0); m.plot([0.2, 0.45, 0.7], [0.25, 0.42, 0.72], "o", ms=1.8, color=TEXT)
     m.set_xticks([]); m.set_yticks([]); m.set_xlim(0, 1); m.set_ylim(0, 1)
-    fbox(ax, xs[4], ybot + 0.2, bw, bh - 0.4, "io", "Concentration\n(\\% juice)", "leave one batch out;\nRMSE")
+    fbox(ax, xs[4], ybot, bw, bh, "io", "Concentration\n(\\% juice)", "leave one batch out\n(batches 1--3);\nRMSE in pp")
     # arrows
     arrow(ax, (xs[0] + bw, ymid + bh / 2), (xs[1], ymid + bh / 2))
     arrow(ax, (xs[1] + bw, ymid + bh / 2 + 0.1), (xs[2], ytop + bh / 2))
@@ -206,9 +206,15 @@ def draw_flow(out):
         arrow(ax, (xs[2] + bw, yy), (xs[3], yy))
         arrow(ax, (xs[3] + bw, yy), (xs[4], yy))
     # the predicted juice selects the regression model
-    ax.add_patch(FancyArrowPatch((xs[4] + bw / 2, ytop + 0.2), (xs[3] + bw / 2 + 0.15, ybot + bh), arrowstyle="-|>", mutation_scale=8,
+    ax.add_patch(FancyArrowPatch((xs[4] + 0.25, ytop), (xs[3] + bw / 2 + 0.15, ybot + bh), arrowstyle="-|>", mutation_scale=8,
                                  lw=0.8, color="black", ls=(0, (3, 2)), shrinkA=2, shrinkB=2, connectionstyle="arc3,rad=-0.25"))
-    ax.text(xs[4] + 0.5, H / 2 + 0.02, italic("juice selects\nthe model"), ha="center", va="center", fontsize=6.5, color="black", linespacing=1.1)
+    ax.text(xs[4] + 0.66, H / 2 + 0.02, italic("juice selects the\nmodel (true label\nused in evaluation)"), ha="center", va="center", fontsize=6.5, color="black", linespacing=1.1)
+    # key and data note (information formerly in the caption; added 16 December 2026)
+    kx, ky = xs[0] + 0.04, ybot + 0.52
+    for k, (fc, ec, lab) in enumerate([(RED_F, RED_E, "input / output"), (BLUE_F, BLUE_E, "processing")]):
+        ax.add_patch(FancyBboxPatch((kx, ky - k * 0.17), 0.13, 0.1, boxstyle="round,pad=0,rounding_size=0.02", fc=fc, ec=ec, lw=0.8))
+        ax.text(kx + 0.19, ky - k * 0.17 + 0.05, lab, ha="left", va="center", fontsize=6.5, color=TEXT)
+    ax.text(kx, ybot + 0.04, "small plots: measured\ndata, blackcurrant", ha="left", va="bottom", fontsize=6.2, color=EDGE, linespacing=1.1)
     fig.savefig(out, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
@@ -244,7 +250,7 @@ def main():
         "(LED on): net = lit $-$ dark",
         "Water blank, then sample:",
         "6 readings each, first discarded",
-        "Band excluded if net < 50 or saturated"])
+        "Band excluded if net $<$ 50 or saturated"])
     box(ax, x[1], y1, bw, bh, "2", "Absorbance spectrum", [
         r"$A = -\log_{10}(\bar{N}_\mathrm{sample}\,/\,\bar{N}_\mathrm{blank})$",
         "per band, mean of 5 readings",
@@ -269,7 +275,6 @@ def main():
     box(ax, x[1], y2, bw, bh, "5", "Model", [
         "Standardise each feature",
         "(fitted on training runs only)",
-        "Linear SVM",
         "Decision tree (depth 3)",
         "Random forest (200 trees)",
         "Baseline: uniform random"])
@@ -306,9 +311,9 @@ def main():
             ha="left", va="top", fontsize=7.5, color=TEXT)
     ax.text(tx, ty + th + 0.05, f"4$-$8 Dec ({n_early} runs)", fontsize=7, color=EDGE, va="bottom")
     ax.text(tx + n_early * (tw + tg) + 0.12, ty + th + 0.05, f"9 Dec ({c['runs_late']} runs)", fontsize=7, color=EDGE, va="bottom")
-    ax.text(tx, ty - 0.24, "Day transfer: train on 4$-$8 Dec, test on 9 Dec, and the reverse (new carton and day)",
+    ax.text(tx, ty - 0.24, "Day transfer: train on 9 Dec, test on 4$-$8 Dec (new carton and day; no cranberry)",
             ha="left", va="top", fontsize=7.5, color=TEXT)
-    ax.text(tx, ty - 0.42, "Metric: balanced accuracy (mean recall per class; chance 0.20 for five juices, 0.33 for colour classes)",
+    ax.text(tx, ty - 0.42, "Metric: balanced accuracy (mean recall per class; chance 0.20 for five juices, 0.33 for colour classes), mean of 11 seeds",
             ha="left", va="top", fontsize=7.5, color=TEXT)
     fig.savefig(out, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)

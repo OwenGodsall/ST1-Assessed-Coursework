@@ -4,7 +4,8 @@ Reads data/concentration-series/juice-analysis-set-20261212.csv. Band sets follo
 software/juice_concentration_regression.ipynb (section 3): all 12 bands for apple, blackcurrant and
 cranberry; the 10 bands without F1_405 and F2_425 for orange and pineapple. A sample's mean absorbance
 is the mean over its juice's bands; samples with a weak-flagged (missing) band are left out, as in the
-notebook. Each panel shows the three batches (marker shape) and one least-squares line; R^2 is printed, not drawn (16 December 2026).
+notebook. Each panel shows the three batches (marker shape) and one least-squares line; R^2 is printed, not drawn (16 December 2026). Device points carry +/- 1 SD error
+bars over the five readings (mean of the band SDs), smaller than the markers.
 
 --source device (default) writes ST1-Principles-of-Sensing-Report/figures/final/fig-4-10-mean-absorbance-concentration.pdf.
 --source reference: the same samples, measured on the teaching-lab reference spectrophotometer, read at the
@@ -55,9 +56,13 @@ def mean_absorbance():
         complete = piv.notna().sum(axis=1) == n_bands
         dropped[juice] = int((~complete).sum())
         p = piv[complete]
+        # SD of the mean absorbance over the five readings: mean of the band SDs (upper bound, band errors taken as
+        # fully correlated; the same bound as section 3 of juice_concentration_linear_fit.ipynb)
+        sd = dj.pivot_table(index=KEY + ["batch", "concentration"], columns="band", values="absorbance_sd", aggfunc="first").loc[p.index]
         rows.append(pd.DataFrame({"juice": juice, "batch": p.index.get_level_values("batch"),
                                   "concentration": p.index.get_level_values("concentration").astype(float),
-                                  "mean_absorbance": p.mean(axis=1).to_numpy(), "n_bands": n_bands}))
+                                  "mean_absorbance": p.mean(axis=1).to_numpy(),
+                                  "mean_absorbance_sd": sd.mean(axis=1).to_numpy(), "n_bands": n_bands}))
     return pd.concat(rows, ignore_index=True), dropped
 
 
@@ -105,8 +110,11 @@ def main():
         dj = dj[~dj["saturated"]]
         for b in BATCHES:
             db = dj[dj["batch"] == b]
+            if "mean_absorbance_sd" in db:  # device only: +/- 1 SD over the five readings (smaller than the markers)
+                ax.errorbar(db["concentration"], db["mean_absorbance"], yerr=db["mean_absorbance_sd"], fmt="none",
+                            ecolor=JUICE_COLOURS[juice], elinewidth=0.8, capsize=1.5, zorder=3)
             ax.plot(db["concentration"], db["mean_absorbance"], MARKERS[b], ms=4, mfc="none" if b != "batch 1" else JUICE_COLOURS[juice],
-                    mec=JUICE_COLOURS[juice], mew=1.0, ls="none", label=b.capitalize())
+                    mec=JUICE_COLOURS[juice], mew=1.0, ls="none", label=b.capitalize(), zorder=4)
         x, y = dj["concentration"].to_numpy(), dj["mean_absorbance"].to_numpy()
         line = stats.linregress(x, y)
         k, c0, r2 = line.slope, line.intercept, line.rvalue ** 2
@@ -116,6 +124,8 @@ def main():
         ax.set_xlim(0, None); ax.set_ylim(0, None)
         ax.set_xlabel(r"Concentration (\% juice)")
         ax.set_ylabel("Mean absorbance")
+        if "mean_absorbance_sd" in dj:
+            print(f"  {juice}: SD of mean absorbance over five readings, median {dj['mean_absorbance_sd'].median():.5f}, max {dj['mean_absorbance_sd'].max():.5f}")
         print(f"{args.source} {juice}: {len(dj)} samples in fit, {len(sat)} at the reference limit, {dropped[juice]} left out (weak device band); slope {k:.5f} per %, intercept {c0:.4f}, R2 {r2:.3f}")
     # no legend: Owen describes markers and lines in the caption (16 December 2026)
     fig.savefig(out, bbox_inches="tight", pad_inches=0.02)

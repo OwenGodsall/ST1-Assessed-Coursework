@@ -375,7 +375,7 @@ def latex_table(seeds):
         "\\begin{table}[htbp]",
         "  \\centering",
         "  \\small",
-        "  \\caption{}",  # caption left for Owen to write (15 December 2026)
+        "  \\caption[Classifier balanced accuracy]{}",  # long caption left for Owen to write; short entry for the list of tables
         "  \\label{tab:classifier}",
         "  \\begin{tabular}{@{}lcccc@{}}",
         "    \\toprule",
